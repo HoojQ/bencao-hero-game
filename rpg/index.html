@@ -1030,7 +1030,7 @@ function renderTitle(){
         ${showContinue?`<button class="btn blue title-primary" data-action="continue">${continueLabel}</button>`:''}
         ${save.completed&&save.maxStage>=5?`<button class="btn red title-primary" data-action="ng-plus">进入第 ${save.ng+2} 周目（BOSS强化）</button>`:''}
         <button class="btn ghost perm-title-btn" data-action="open-perm-title">🌳 修炼 · ${save.essence}</button>
-        <button class="btn ghost companion-title-btn" data-action="companions">🤝 伙伴${unlockedCompanionIds().length?` ${unlockedCompanionIds().length}`:''}</button>
+        ${save.hero?`<button class="btn ghost companion-title-btn" data-action="companions">🤝 伙伴${unlockedCompanionIds().length?` ${unlockedCompanionIds().length}`:''}</button>`:'<span></span>'}
         <button class="btn ghost" data-action="achievements">成就 ${Object.keys(save.achievements||{}).length}/${ACHIEVEMENTS.length}</button>
         <button class="btn ghost" data-action="codex">图鉴 ${Object.keys(save.codex).length}/${HERBS.length}</button>
       </div>
@@ -1185,7 +1185,7 @@ function buyPerm(id){
 }
 
 /* ---------- 同行伙伴 ---------- */
-function companionIds(){return COMPANION_ORDER.filter(id=>id!==save.hero);}
+function companionIds(){return save.hero?COMPANION_ORDER.filter(id=>id!==save.hero):[];}
 function unlockedCompanionIds(){return companionIds().filter(id=>save.companions[id]);}
 function companionCost(id){
   if(save.companions[id])return 0;
@@ -1207,7 +1207,8 @@ function unlockStoryCompanion(silent=false){
 }
 function renderCompanions(mode='title'){
   const inBattle=mode==='battle'&&battle;
-  const cards=companionIds().map(id=>{
+  const ids=companionIds();
+  const cards=ids.map(id=>{
     const h=HEROES[id],a=COMPANION_ASSIST[id],got=!!save.companions[id];
     const cd=battle?.companionCd?.[id]||0;
     let action='';
@@ -1231,7 +1232,7 @@ function renderCompanions(mode='title'){
   }).join('');
   openModal(`<div class="upgrade-kicker" style="text-align:center;color:#7a4d18;font-weight:900">未选择的三位勇者会成为伙伴</div>
     <h2>同行伙伴</h2>
-    <div class="companion-grid">${cards}</div>
+    ${ids.length?`<div class="companion-grid">${cards}</div>`:'<p style="text-align:center">先选择你的职业，其余三位勇者才会成为同行伙伴。</p>'}
     <div class="center-actions" style="margin-top:12px">
       ${inBattle?'<button class="btn gold" data-action="close-modal">返回战斗</button>':'<button class="btn gold" data-action="close-modal">返回</button>'}
     </div>`);
