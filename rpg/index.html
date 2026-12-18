@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#120d18">
+<title>本草勇者传：横版回合制RPG</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%232d5d3e'/%3E%3Ctext x='8' y='12' font-size='11' text-anchor='middle' fill='%23fff3cf'%3E药%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700;900&display=swap">
+<style>:root{
+  --ink:#21150f; --paper:#f7e7b8; --paper2:#e7cd8b; --gold:#e1b64f; --green:#55a65b;
+  --green-d:#286b3b; --red:#d35445; --blue:#5b91d6; --purple:#8b55b7; --cyan:#75d7e8;
+  --shadow:rgba(0,0,0,.38);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#120d18;color:var(--ink);
+  font-family:"ZCOOL KuaiLe","Noto Sans SC",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+img{image-rendering:auto}
+#app{position:relative;width:100vw;height:100dvh;overflow:hidden;background:#000}
+.screen{position:absolute;inset:0;display:none;opacity:0;transition:opacity .18s ease}
+.screen.active{display:block;opacity:1}
+.pixel-border{border:3px solid var(--ink);box-shadow:0 0 0 2px var(--gold),0 5px 0 var(--shadow)}
+.hidden{display:none!important}
+
+/* 背景 */
+.bg{position:absolute;inset:0;overflow:hidden}
+.bg::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.13;
+  background-image:linear-gradient(90deg,rgba(0,0,0,.35) 1px,transparent 1px),linear-gradient(rgba(0,0,0,.35) 1px,transparent 1px);
+  background-size:16px 16px;mix-blend-mode:multiply}
+.bg-valley{background:linear-gradient(#78c9f1 0 43%,#bde8ff 43.2%,#79bd62 43.5%,#477d3c 100%)}
+.bg-forest{background:linear-gradient(#314d45,#71965b 48%,#314a2f 49%,#1d2b20)}
+.bg-snow{background:linear-gradient(#9cc9e8,#eef9ff 52%,#b9d7e5 53%,#7898ad)}
+.bg-furnace{background:linear-gradient(#21151c,#5b241d 48%,#2b1714 49%,#160d0c)}
+.bg-castle{background:linear-gradient(#100b1d,#352044 50%,#17101f 51%,#09070d)}
+.bg-title{background:radial-gradient(circle at 50% 35%,#5d3b76 0,#21142d 52%,#0d0913 100%)}
+.layer{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
+.float{animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+
+/* 通用按钮 */
+.btn{min-height:44px;padding:8px 16px;background:linear-gradient(#69bd68,#347a42);color:#fff7d7;
+  border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);text-shadow:2px 2px 0 rgba(0,0,0,.35);
+  font-size:17px;letter-spacing:.04em;border-radius:2px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.gold{background:linear-gradient(#f2cd6c,#c98b2e);color:#33200d}
+.btn.blue{background:linear-gradient(#72a9e8,#376eaf)}
+.btn.red{background:linear-gradient(#e77461,#a93629)}
+.btn.ghost{background:linear-gradient(#ddc58a,#b4975e);color:var(--ink);text-shadow:none}
+.btn.small{min-height:36px;font-size:14px;padding:5px 10px;box-shadow:0 3px 0 var(--ink)}
+.btn:disabled{filter:grayscale(.75);opacity:.55;cursor:not-allowed}
+.icon-btn{position:absolute;z-index:30;top:calc(env(safe-area-inset-top) + 8px);right:10px;width:40px;height:40px;
+  background:#fff0bf;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font-size:18px}
+
+/* 标题 */
+#titleScreen .title-wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:18px;text-align:center}
+.game-logo{font-size:clamp(34px,6vw,72px);line-height:.98;color:#ffe58a;letter-spacing:.08em;
+  text-shadow:3px 3px 0 #5b241d,6px 6px 0 var(--ink),0 0 24px rgba(255,210,90,.35);margin:0}
+.game-sub{margin:10px 0 22px;color:#d9f5c8;font-size:clamp(14px,2vw,22px);text-shadow:2px 2px 0 #000}
+.title-actions{display:grid;gap:10px;width:min(330px,72vw)}
+.title-foot{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);left:0;right:0;text-align:center;
+  color:rgba(255,244,210,.68);font:11px/1.5 "Noto Sans SC",sans-serif}
+.title-heroes{position:absolute;inset:auto 0 12% 0;display:flex;justify-content:center;gap:clamp(8px,3vw,34px);pointer-events:none}
+.title-heroes .sprite{width:clamp(58px,9vw,104px);height:clamp(58px,9vw,104px);opacity:.9;filter:drop-shadow(0 8px 0 rgba(0,0,0,.3))}
+
+/* 角色选择 */
+.panel{background:linear-gradient(180deg,#fff3cf,#e5cb87);padding:14px;border-radius:2px}
+.select-wrap{position:relative;z-index:2;height:100%;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px);
+  display:flex;flex-direction:column;gap:10px;max-width:1180px;margin:auto}
+.screen-title{text-align:center;font-size:clamp(24px,3.4vw,38px);margin:0;color:#3a2412;text-shadow:2px 2px 0 #fff6d8}
+.hero-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.hero-card{background:#f4dfa4;border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);padding:10px;
+  display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden;min-height:0}
+.hero-card.selected{background:#c9efb4;transform:translateY(-3px);box-shadow:0 8px 0 var(--ink),0 0 0 3px var(--gold)}
+.hero-card .sprite{width:clamp(58px,10vw,96px);height:clamp(58px,10vw,96px)}
+.hero-card h3{margin:4px 0 2px;font-size:clamp(17px,2vw,24px)}
+.hero-card .role{color:#8a4424;font-size:12px;margin-bottom:5px}
+.hero-card p{margin:0;font:11px/1.45 "Noto Sans SC",sans-serif;color:#49331f;overflow:auto}
+.hero-card .skill-mini{margin-top:7px;font:10px/1.4 "Noto Sans SC",sans-serif;background:rgba(255,255,255,.45);
+  border:1px dashed #8b6734;padding:5px;width:100%}
+.select-actions{display:flex;justify-content:center;gap:10px}
+.select-actions .btn{width:min(260px,42vw)}
+
+/* 剧情 */
+.story-stage{position:absolute;inset:0}
+.story-sprite{position:absolute;bottom:24%;width:clamp(110px,19vw,230px);height:clamp(110px,19vw,230px);
+  filter:drop-shadow(0 12px 0 rgba(0,0,0,.28));transition:all .25s ease}
+.story-sprite.left{left:7%}.story-sprite.right{right:7%;transform:scaleX(-1)}
+.story-sprite.dim{filter:brightness(.55) saturate(.7) drop-shadow(0 12px 0 rgba(0,0,0,.28))}
+.story-place{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:16px;background:rgba(25,15,10,.72);
+  color:#ffe39a;padding:7px 12px;border:2px solid var(--gold);font-size:clamp(13px,1.8vw,18px)}
+.dialogue{position:absolute;left:3%;right:3%;bottom:calc(env(safe-area-inset-bottom) + 10px);min-height:112px;
+  background:linear-gradient(180deg,rgba(255,246,218,.98),rgba(235,211,151,.98));border:3px solid var(--ink);
+  box-shadow:0 0 0 2px var(--gold),0 7px 0 rgba(0,0,0,.35);padding:12px 16px 14px;cursor:pointer}
+.dialogue .speaker{display:inline-block;background:var(--ink);color:#ffe28a;padding:3px 12px;font-size:clamp(14px,2vw,19px);
+  margin:-25px 0 7px;border:2px solid var(--gold)}
+.dialogue .text{font:clamp(13px,1.75vw,18px)/1.65 "Noto Sans SC",sans-serif;color:#2e2117;min-height:44px}
+.dialogue .next{position:absolute;right:12px;bottom:7px;color:#8a4424;font-size:13px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.story-controls{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:58px;z-index:20;display:flex;gap:7px}
+.story-controls .btn{min-height:36px;font-size:13px;padding:5px 9px}
+
+/* 战斗 */
+#battleScreen{background:#1b1420}
+.battle-wrap{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  padding:calc(env(safe-area-inset-top) + 7px) 10px calc(env(safe-area-inset-bottom) + 8px);gap:7px;max-width:1280px;margin:auto}
+.hud{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}
+.hud-card{background:rgba(28,18,13,.88);border:2px solid var(--gold);color:#fff1c4;padding:6px 9px;min-width:0}
+.hud-card.right{text-align:right}
+.hud-name{display:flex;justify-content:space-between;gap:8px;font-size:clamp(12px,1.6vw,16px);margin-bottom:4px}
+.hpbar,.energybar,.shieldbar{height:12px;background:#2b1d18;border:2px solid #0d0806;overflow:hidden;margin-top:3px}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#ef705c,#b92f2b);transition:width .35s}
+.energybar i{display:block;height:100%;background:linear-gradient(90deg,#72d8ff,#4779e6);transition:width .3s}
+.shieldbar i{display:block;height:100%;background:linear-gradient(90deg,#ffe891,#d4a638);transition:width .3s}
+.stage-label{min-width:116px;text-align:center;align-self:center;background:rgba(0,0,0,.55);border:2px solid var(--gold);
+  color:#ffe28a;padding:7px 9px;font-size:clamp(11px,1.5vw,14px)}
+.battle-stage{position:relative;min-height:0;border:3px solid var(--ink);box-shadow:inset 0 0 50px rgba(0,0,0,.35);overflow:hidden}
+.fighter{position:absolute;bottom:7%;width:clamp(92px,17vw,190px);height:clamp(92px,17vw,190px);z-index:3}
+.fighter.hero{left:6%}.fighter.enemy{right:6%}
+.fighter .sprite{width:100%;height:100%;filter:drop-shadow(0 10px 0 rgba(0,0,0,.28))}
+.fighter.attack-right{animation:lungeR .42s ease}.fighter.attack-left{animation:lungeL .42s ease}
+.fighter.hit{animation:shake .35s}
+.fighter.dead{animation:die .8s forwards}
+@keyframes lungeR{40%{transform:translateX(42px) scale(1.04)}}
+@keyframes lungeL{40%{transform:translateX(-42px) scale(1.04)}}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}}
+@keyframes die{to{transform:translateY(34px) scale(.82);opacity:.18;filter:grayscale(1)}}
+.float-dmg{position:absolute;z-index:9;font:900 clamp(22px,4vw,42px)/1 "ZCOOL KuaiLe";color:#ffe66d;
+  text-shadow:3px 3px 0 #7a1e18, -2px -2px 0 #000;pointer-events:none;animation:dmg 1s ease-out forwards}
+.float-dmg.heal{color:#9dff9b;text-shadow:3px 3px 0 #1d5c2b,-2px -2px 0 #000}
+.float-dmg.block{color:#b9e8ff;text-shadow:3px 3px 0 #24537a,-2px -2px 0 #000}
+@keyframes dmg{0%{transform:translateY(10px) scale(.6);opacity:0}20%{transform:scale(1.2);opacity:1}100%{transform:translateY(-58px) scale(1);opacity:0}}
+.intent{position:absolute;top:9px;left:50%;transform:translateX(-50%);z-index:5;max-width:80%;
+  background:rgba(20,12,9,.78);border:2px solid #e0a84e;color:#ffe8b0;padding:5px 12px;font-size:clamp(11px,1.5vw,14px);text-align:center}
+.buff-row{position:absolute;left:8px;top:8px;z-index:5;display:flex;gap:5px;flex-wrap:wrap;max-width:46%}
+.buff{background:rgba(20,12,9,.82);border:1px solid var(--gold);color:#ffe7a1;font:11px/1.2 "Noto Sans SC";padding:3px 6px}
+.battle-log{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;width:min(560px,82%);
+  text-align:center;background:rgba(20,12,9,.72);color:#fff0c4;border:1px solid rgba(255,226,138,.55);
+  padding:5px 10px;font:clamp(11px,1.5vw,14px)/1.4 "Noto Sans SC"}
+
+/* 答题面板 */
+.quiz-panel{background:linear-gradient(180deg,#fff1c9,#e2c57e);border:3px solid var(--ink);
+  box-shadow:0 0 0 2px var(--gold),0 -4px 0 rgba(0,0,0,.18);padding:8px 10px;min-height:154px;
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.quiz-visual{display:flex;flex-direction:column;align-items:center;gap:5px;width:clamp(62px,9vw,86px)}
+.herb-img{width:clamp(58px,8vw,78px);height:clamp(58px,8vw,78px);background:#fffdf4;border:3px solid var(--ink);
+  object-fit:contain;padding:2px;cursor:zoom-in}
+.quiz-tag{font-size:11px;background:var(--ink);color:#ffe28a;padding:2px 7px;text-align:center}
+.quiz-main{min-width:0;display:flex;flex-direction:column;gap:6px}
+.quiz-prompt{font-size:clamp(13px,1.8vw,18px);font-weight:900;color:#3a2412;display:flex;justify-content:space-between;gap:8px}
+.quiz-prompt .phase{color:#9a4324}
+.options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-height:0}
+.opt{min-height:38px;background:#f8e7b4;border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);
+  padding:5px 8px;text-align:left;font:clamp(11px,1.45vw,14px)/1.35 "Noto Sans SC";overflow:hidden}
+.opt:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.opt.correct{background:#91df83;animation:pulseGood .4s}
+.opt.wrong{background:#e77b6c;color:#fff;animation:shake .3s}
+.opt:disabled{cursor:default}
+@keyframes pulseGood{50%{transform:scale(1.025)}}
+.command-row{display:flex;gap:6px;flex-wrap:wrap}
+.command-row .btn{min-height:34px;font-size:13px;padding:4px 9px;box-shadow:0 3px 0 var(--ink);margin:0}
+.skill-btn.ready{background:linear-gradient(#8d69d6,#5d35a0)}
+.quiz-feedback{font:700 clamp(11px,1.4vw,13px)/1.35 "Noto Sans SC";min-height:17px;color:#6d351d}
+
+/* 弹窗/强化/结局 */
+.modal-layer{position:absolute;inset:0;z-index:50;background:rgba(10,6,12,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{width:min(760px,94vw);max-height:92%;overflow:auto;background:linear-gradient(180deg,#fff3cf,#e4c982);
+  border:3px solid var(--ink);box-shadow:0 0 0 3px var(--gold),0 10px 0 rgba(0,0,0,.45);padding:16px}
+.modal h2{text-align:center;margin:0 0 8px;font-size:clamp(23px,3vw,34px)}
+.modal p{font:13px/1.7 "Noto Sans SC"}
+.upgrade-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.up-card{background:#f8e6af;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);padding:11px;text-align:left}
+.up-card:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.up-icon{font-size:28px}.up-card b{display:block;font-size:17px;margin:4px 0}.up-card small{font:12px/1.5 "Noto Sans SC";color:#5d4328}
+.center-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.ending-text{font:14px/1.9 "Noto Sans SC";white-space:pre-wrap}
+.codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.codex-item{background:#f7e5b0;border:2px solid #8b6734;padding:6px;text-align:center}
+.codex-item img{width:72px;height:72px;object-fit:contain;background:#fff;border:2px solid var(--ink)}
+.codex-item.locked img{filter:brightness(0) opacity(.25)}
+.codex-item b{display:block;font-size:13px;margin-top:3px}.codex-item small{font:10px/1.35 "Noto Sans SC";color:#60462c;display:block}
+
+/* 大图 */
+.img-viewer{position:absolute;inset:0;z-index:90;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:20px}
+.img-viewer img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;border:3px solid var(--gold)}
+.img-viewer button{position:absolute;top:14px;right:14px;width:42px;height:42px;background:#fff0bf;border:3px solid #000;font-size:22px}
+
+/* 横屏提示 */
+#rotateTip{position:absolute;inset:0;z-index:200;background:#17101f;color:#ffe6a1;display:none;
+  flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px}
+.rotate-icon{font-size:54px;animation:rotate 1.6s ease-in-out infinite}
+@keyframes rotate{50%{transform:rotate(90deg)}}
+@media (orientation:portrait) and (max-width:900px){#rotateTip{display:flex}}
+@media (max-height:520px){
+  .title-heroes{display:none}
+  .game-logo{font-size:clamp(30px,5.4vw,54px)}
+  .game-sub{margin:6px 0 14px}
+}
+@media (max-height:430px){
+  .dialogue{min-height:96px;padding:9px 14px 12px}
+  .dialogue .text{line-height:1.48}
+  .quiz-panel{min-height:132px;padding:6px 8px;gap:8px}
+  .opt{min-height:34px;padding:4px 7px}
+  .quiz-visual{width:58px}.herb-img{width:54px;height:54px}
+  .hero-card p{line-height:1.35}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>window.HERB_IMAGES = [{"id": 1, "name": "山药", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DRLVbCfrQovvk8xvhidcIh4LnQc"}, {"id": 2, "name": "铁皮石斛", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MNVCbXIcho3HpcxtUXRcAleXnGY"}, {"id": 3, "name": "胖大海", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UZVQbS1S6oOlz1xxx5ncj9Fhnlb"}, {"id": 4, "name": "白果", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PyWNbNHUBoxdwgx97KGcyILFnwc"}, {"id": 5, "name": "山茱萸", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/IBfzb1nEkoTECdxYneNc0SFznNP"}, {"id": 6, "name": "乌梅", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XHcNbuzffovzQhxV9Eac0Fhsnqg"}, {"id": 7, "name": "天冬", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/H9libiZ6Ko4ZKDxCHVBcLR8cnhb"}, {"id": 8, "name": "赤小豆", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S9wKbZimKoBR44x0BnpcVL0Mnve"}, {"id": 9, "name": "阿胶", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/DUefbvEuho0da2xvScVcRRsZnKh"}, {"id": 10, "name": "荷叶", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RDAfbQjQPo3BmxxtNMZczFoknkd"}, {"id": 11, "name": "杜仲叶", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Y4gVbQ68IouRiFxDZf5cqivUnCd"}, {"id": 12, "name": "芡实", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ar4ZbO2ikoNt1DxPL4tctRP7n6e"}, {"id": 13, "name": "牡蛎", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Wp24bt8Bdo4JiYxe0eccpdRVnpg"}, {"id": 14, "name": "麦冬", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CDDBbBbkCoa4mgxcVErchR3Onwh"}, {"id": 15, "name": "灵芝", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VjWYbQSi4o04QYxZFRQcPW2Qnxc"}, {"id": 16, "name": "地黄", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SjXbblDKHoBchgxj0YFcNAEmnjc"}, {"id": 17, "name": "酸枣仁", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/PlabbhIn1o2U9xxu3hFcucNinzc"}, {"id": 18, "name": "龙眼肉", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XsVgbN4afoM4b5xP8W3cFCOEnGf"}, {"id": 19, "name": "当归", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Qmu9bEQ6Po8xbYxxaSmc7uRdnqb"}, {"id": 20, "name": "黄精", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/UQY7bvPKkogbxDxzgNZcXujOnxc"}, {"id": 21, "name": "玉竹", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/M4bnbk8T7oSfrXxyHa5ceeJQn2c"}, {"id": 22, "name": "益智仁", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QhhSbauHAoA5nwxOYTQckz0ynlV"}, {"id": 23, "name": "桑椹", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Gp4Hbi6HMoN2UsxjbOgchqPnnzg"}, {"id": 24, "name": "百合", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Vwj6bAQUbo7riIxaJxTcqO3Wnad"}, {"id": 25, "name": "天麻", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HF35bC1k1onbnLxsa0VcCtd0nvd"}, {"id": 26, "name": "西洋参", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VHN6bqH6jopzBgxhFioc2OqZnPe"}, {"id": 27, "name": "党参", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/G6sUb7kHPoKoGzxWDHsctW7SnWc"}, {"id": 28, "name": "白扁豆", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MCtXblz2FoF67UxXckfcmknynhh"}, {"id": 29, "name": "甘草", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ie5ebzvjBoEYepx5lzFcaMfEnOg"}, {"id": 30, "name": "黄芪", "image": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MWY1blms8oX8DQxmUWmcFkjUnQc"}];</script>
+<script>// 药材基础知识（用于攻防辨药；功效为常见教材表述，不构成诊疗建议）
+const HERB_DETAILS = {
+  1:{name:'山药',nature:'甘，平',meridian:'脾、肺、肾经',effect:'补脾养胃，生津益肺，补肾涩精',short:'补脾养胃、生津益肺'},
+  2:{name:'铁皮石斛',nature:'甘，微寒',meridian:'胃、肾经',effect:'益胃生津，滋阴清热',short:'益胃生津、滋阴清热'},
+  3:{name:'胖大海',nature:'甘，寒',meridian:'肺、大肠经',effect:'清热润肺，利咽开音，润肠通便',short:'清热润肺、利咽开音'},
+  4:{name:'白果',nature:'甘、苦、涩，平；有毒',meridian:'肺、肾经',effect:'敛肺定喘，止带缩尿',short:'敛肺定喘、止带缩尿'},
+  5:{name:'山茱萸',nature:'酸、涩，微温',meridian:'肝、肾经',effect:'补益肝肾，收涩固脱',short:'补益肝肾、收涩固脱'},
+  6:{name:'乌梅',nature:'酸、涩，平',meridian:'肝、脾、肺、大肠经',effect:'敛肺涩肠，生津安蛔',short:'敛肺涩肠、生津安蛔'},
+  7:{name:'天冬',nature:'甘、苦，寒',meridian:'肺、肾经',effect:'养阴润燥，清肺生津',short:'养阴润燥、清肺生津'},
+  8:{name:'赤小豆',nature:'甘、酸，平',meridian:'心、小肠经',effect:'利水消肿，解毒排脓',short:'利水消肿、解毒排脓'},
+  9:{name:'阿胶',nature:'甘，平',meridian:'肺、肝、肾经',effect:'补血滋阴，润燥止血',short:'补血滋阴、润燥止血'},
+  10:{name:'荷叶',nature:'苦，平',meridian:'肝、脾、胃经',effect:'清暑化湿，升发清阳，凉血止血',short:'清暑化湿、升发清阳'},
+  11:{name:'杜仲叶',nature:'微辛，温',meridian:'肝、肾经',effect:'补肝肾，强筋骨',short:'补肝肾、强筋骨'},
+  12:{name:'芡实',nature:'甘、涩，平',meridian:'脾、肾经',effect:'益肾固精，补脾止泻，除湿止带',short:'益肾固精、补脾止泻'},
+  13:{name:'牡蛎',nature:'咸，微寒',meridian:'肝、胆、肾经',effect:'重镇安神，潜阳补阴，软坚散结',short:'重镇安神、潜阳补阴'},
+  14:{name:'麦冬',nature:'甘、微苦，微寒',meridian:'心、肺、胃经',effect:'养阴生津，润肺清心',short:'养阴生津、润肺清心'},
+  15:{name:'灵芝',nature:'甘，平',meridian:'心、肺、肝、肾经',effect:'补气安神，止咳平喘',short:'补气安神、止咳平喘'},
+  16:{name:'地黄',nature:'甘，寒',meridian:'心、肝、肾经',effect:'清热凉血，养阴生津',short:'清热凉血、养阴生津'},
+  17:{name:'酸枣仁',nature:'甘、酸，平',meridian:'心、肝、胆经',effect:'养心补肝，宁心安神，敛汗生津',short:'养心补肝、宁心安神'},
+  18:{name:'龙眼肉',nature:'甘，温',meridian:'心、脾经',effect:'补益心脾，养血安神',short:'补益心脾、养血安神'},
+  19:{name:'当归',nature:'甘、辛，温',meridian:'肝、心、脾经',effect:'补血活血，调经止痛，润肠通便',short:'补血活血、调经止痛'},
+  20:{name:'黄精',nature:'甘，平',meridian:'脾、肺、肾经',effect:'补气养阴，健脾润肺益肾',short:'补气养阴、健脾润肺'},
+  21:{name:'玉竹',nature:'甘，微寒',meridian:'肺、胃经',effect:'养阴润燥，生津止渴',short:'养阴润燥、生津止渴'},
+  22:{name:'益智仁',nature:'辛，温',meridian:'肾、脾经',effect:'暖肾固精缩尿，温脾止泻摄唾',short:'暖肾固精、温脾止泻'},
+  23:{name:'桑椹',nature:'甘、酸，寒',meridian:'心、肝、肾经',effect:'滋阴补血，生津润燥',short:'滋阴补血、生津润燥'},
+  24:{name:'百合',nature:'甘，寒',meridian:'心、肺经',effect:'养阴润肺，清心安神',short:'养阴润肺、清心安神'},
+  25:{name:'天麻',nature:'甘，平',meridian:'肝经',effect:'息风止痉，平抑肝阳，祛风通络',short:'息风止痉、平抑肝阳'},
+  26:{name:'西洋参',nature:'甘、微苦，凉',meridian:'心、肺、肾经',effect:'补气养阴，清热生津',short:'补气养阴、清热生津'},
+  27:{name:'党参',nature:'甘，平',meridian:'脾、肺经',effect:'健脾益肺，养血生津',short:'健脾益肺、养血生津'},
+  28:{name:'白扁豆',nature:'甘，微温',meridian:'脾、胃经',effect:'健脾化湿，和中消暑',short:'健脾化湿、和中消暑'},
+  29:{name:'甘草',nature:'甘，平',meridian:'心、肺、脾、胃经',effect:'补脾益气，清热解毒，祛痰止咳，调和诸药',short:'补脾益气、清热解毒'},
+  30:{name:'黄芪',nature:'甘，微温',meridian:'脾、肺经',effect:'补气升阳，固表止汗，利水消肿，生津养血',short:'补气升阳、固表止汗'}
+};
+
+const HEROES = {
+  sword:{
+    name:'林砚', role:'破邪剑修', icon:'sword', color:'#5aa7e8',
+    bg:'曾在药王谷外学剑，师父被瘴气所伤后，他把药香铸进剑锋。嘴硬心软，相信剑能斩妖，也能护住煎药的炉火。',
+    skill:{name:'破邪斩',cost:40,desc:'辨药成功后造成230%攻击伤害，并进入“药心”强化。'}
+  },
+  herb:{
+    name:'苏芷', role:'回春药师', icon:'herb', color:'#65c96b',
+    bg:'百草世家最年轻的尝药人，能凭气味分辨药材。她见过太多因瘴气枯萎的药田，因此绝不允许同伴在自己面前倒下。',
+    skill:{name:'灵苗回春',cost:38,desc:'辨药成功后恢复大量生命，并获得一层药盾。'}
+  },
+  talisman:{
+    name:'陆玄', role:'符箓道医', icon:'talisman', color:'#a678e8',
+    bg:'白天抄方，夜里画符的道医弟子。他相信经络与符箓都是天地间的秩序，擅长用雷符撕开魔物的瘴气护甲。',
+    skill:{name:'五雷破瘴符',cost:42,desc:'辨药成功后造成法术伤害，并使BOSS两回合内受到更多伤害。'}
+  },
+  shield:{
+    name:'石磐', role:'镇岳护卫', icon:'shield', color:'#e0a64e',
+    bg:'药王谷旧药圃的守山人，身躯像被山风磨硬的岩石。他不善言辞，却总在魔物扑向药师时第一个挡在前面。',
+    skill:{name:'镇岳药盾',cost:36,desc:'辨药成功后获得厚盾，并在两回合内大幅降低受到的伤害。'}
+  }
+};
+
+const BOSSES = [
+  {id:1,name:'蚀药瘴妖',place:'第一章 · 药王谷',type:'miasma',hp:150,atk:13,
+    intro:'由变质药气与黑雾凝成的小妖，盘踞在药王谷山门。',
+    attackLine:'瘴妖扬起黑色药雾，腐苦味扑面而来！'},
+  {id:2,name:'枯叶药傀',place:'第二章 · 百草森林',type:'puppet',hp:235,atk:17,
+    intro:'曾守护药田的木傀被魔气侵蚀，枯叶下仍残留着旧日药香。',
+    attackLine:'药傀挥动枯藤，地面裂开交错的根须！'},
+  {id:3,name:'寒髓冰魈',place:'第三章 · 千年雪岭',type:'ice',hp:330,atk:22,
+    intro:'雪岭中的寒气与毒瘴结合，冰晶里封着被冻住的药草。',
+    attackLine:'冰魈长啸，雪粒像银针一样席卷而来！'},
+  {id:4,name:'丹炉炎魔',place:'第四章 · 赤焰丹遗迹',type:'furnace',hp:445,atk:27,
+    intro:'失控丹火化成的炎魔，炉中还烧着未能成丹的药材。',
+    attackLine:'炎魔掀开炉盖，赤红丹火冲天而起！'},
+  {id:5,name:'蚀药之主',place:'终章 · 魔王城',type:'demon',hp:610,atk:33,
+    intro:'冲破封印的魔王。它曾是司掌药籍的仙官，如今相信只有夺走百草，才能终结疾病与死亡。',
+    attackLine:'蚀药之主展开黑金色的药典，瘴气化作巨浪压下！'}
+];
+
+const UPGRADES = [
+  {id:'power',icon:'⚔️',name:'锋芒淬药',desc:'攻击伤害提高20%。'},
+  {id:'vitality',icon:'❤️',name:'固本培元',desc:'生命上限提高28，并恢复全部生命。'},
+  {id:'crit',icon:'🔥',name:'烈性药气',desc:'暴击率提高12%，暴击造成175%伤害。'},
+  {id:'energy',icon:'🔷',name:'灵脉通畅',desc:'每次成功辨药获得的技能能量提高30%。'},
+  {id:'guard',icon:'🛡️',name:'卫气护体',desc:'防御成功时减伤效果额外提高12%。'},
+  {id:'potion',icon:'🧪',name:'随身药囊',desc:'获得2瓶救命汤药，汤药可恢复45%生命。'}
+];
+</script>
+<script>// 剧情采用顺序场景：bg 为背景，who 为空时是旁白，side 控制人物站位
+const PROLOGUE = [
+  {bg:'title',who:'旁白',text:'很久以前，天地之间有一片名为「神农大陆」的土地。山川灵秀，百草繁茂，人们依靠草木之灵治病救人。'},
+  {bg:'valley',who:'旁白',text:'然而，沉睡千年的蚀药之主冲破封印，黑色瘴气席卷药田。百草失色，灵兽成魔，连记载天下药性的《神农本草经》也被阴影吞没。'},
+  {bg:'castle',who:'蚀药之主',side:'right',text:'药能救人，也能诱人贪恋生死。把百草都交给我，世间便再无病痛，也再无离别。'},
+  {bg:'valley',who:'药王',side:'left',text:'它说终结疾病，却让世人忘了如何敬畏生命。勇者啊，循着药香而来吧。'},
+  {bg:'valley',who:'药王',side:'left',text:'你要走过药王谷、百草森林、千年雪岭、赤焰丹遗迹与魔王城。每一次辨药，都是在找回本草的光芒。'},
+  {bg:'valley',who:'旁白',text:'以百草为剑，以仁心为盾。勇者的试炼，从选择自己的道路开始。'}
+];
+
+const HERO_INTRO = {
+  sword:[
+    {bg:'valley',who:'林砚',side:'left',text:'我叫林砚。师父说，剑可以斩瘴妖，却不能替人尝药。'},
+    {bg:'valley',who:'林砚',side:'left',text:'那就让我把这一剑练得更快——快到能在药香熄灭前，斩开所有黑暗。'}
+  ],
+  herb:[
+    {bg:'forest',who:'苏芷',side:'left',text:'我叫苏芷。别人练剑时，我在记每一味药的气味、性味和归经。'},
+    {bg:'forest',who:'苏芷',side:'left',text:'只要还有一株药草活着，我就不会让同伴倒在瘴气里。'}
+  ],
+  talisman:[
+    {bg:'furnace',who:'陆玄',side:'left',text:'我叫陆玄，白天抄方，夜里画符。经络有循行，天地有秩序，瘴气也一定有可破的破绽。'},
+    {bg:'furnace',who:'陆玄',side:'left',text:'若雷符能让魔物露出药核，我便替大家劈开那条路。'}
+  ],
+  shield:[
+    {bg:'valley',who:'石磐',side:'left',text:'我叫石磐，曾是药王谷的守山人。'},
+    {bg:'valley',who:'石磐',side:'left',text:'我不懂太多漂亮话。我只知道，只要我还站着，就没人能越过我伤害身后的人。'}
+  ]
+};
+
+const CHAPTERS = [
+  {
+    title:'第一章 · 药王谷', bg:'valley', boss:0,
+    intro:[
+      {who:'旁白',text:'药王谷的山门半掩，曾经清甜的药香被腐苦的黑雾取代。'},
+      {who:'药王',side:'left',text:'瘴妖以错误的药性为食。它会在你攻击时扰乱药名，也会在反扑时考验你的辨药之心。'},
+      {who:'药王',side:'left',text:'记住：认药成功，攻击才会命中；守住药性，才能挡下它的瘴气。'}
+    ],
+    before:[
+      {who:'蚀药瘴妖',side:'right',text:'甘苦不分，寒热不辨……你们人类，也配使用百草之力？'}
+    ],
+    after:[
+      {who:'旁白',text:'瘴妖散去，第一株山药从泥中重新探出嫩芽。'},
+      {who:'药王',side:'left',text:'很好。它的瘴气虽弱，却只是开始。选择一份本草赐福，再前往百草森林吧。'}
+    ]
+  },
+  {
+    title:'第二章 · 百草森林', bg:'forest', boss:1,
+    intro:[
+      {who:'旁白',text:'森林里的药田被枯叶覆盖，藤蔓像失去脉搏的血管，缠在古老木傀身上。'},
+      {who:'苏芷',side:'left',text:'它不是天生的魔物……这些纹路，是守护药圃的木傀。它还在保护药草，只是被瘴气扭曲了。'},
+      {who:'药王',side:'left',text:'净化它，而非单纯摧毁。辨出它体内残存的药材，让旧守护者安息。'}
+    ],
+    before:[
+      {who:'枯叶药傀',side:'right',text:'药……田……不许……夺走……'}
+    ],
+    after:[
+      {who:'旁白',text:'枯藤松开，一枚带着微光的芡实落入勇者掌心。木傀低头，像终于结束了漫长的值守。'},
+      {who:'苏芷',side:'left',text:'它到最后都在守着这里。我们会让药田重新发芽的。'}
+    ]
+  },
+  {
+    title:'第三章 · 千年雪岭', bg:'snow', boss:2,
+    intro:[
+      {who:'旁白',text:'风雪吞没山道，冰层中封着麦冬、石斛与许多来不及采收的药材。'},
+      {who:'药王',side:'left',text:'寒髓冰魈能放大药材的寒凉之性。若辨错性味，寒气会顺着攻击侵入经脉。'},
+      {who:'勇者',side:'left',text:'越冷，越要稳住呼吸。'}
+    ],
+    before:[
+      {who:'寒髓冰魈',side:'right',text:'温暖会消失，药香会冻结。留下吧，和这些草叶一起成为永恒的冰雕。'}
+    ],
+    after:[
+      {who:'旁白',text:'冰魈碎裂成满山雪光，被封住的药草在阳光下轻轻摇晃。'},
+      {who:'药王',side:'left',text:'雪岭的药灵回来了。但赤焰丹遗迹的火，已经烧到了天际。'}
+    ]
+  },
+  {
+    title:'第四章 · 赤焰丹遗迹', bg:'furnace', boss:3,
+    intro:[
+      {who:'旁白',text:'废弃丹炉一座座裂开，火光照亮刻满药方的石壁。'},
+      {who:'陆玄',side:'left',text:'这里的丹火失控，是因为有人急着把所有药材炼成“不死之药”。'},
+      {who:'药王',side:'left',text:'药能疗疾，却不能替代生死循环。击败炎魔，也守住自己的仁心。'}
+    ],
+    before:[
+      {who:'丹炉炎魔',side:'right',text:'火候、配伍、归经……全都无关紧要！只要力量，只要不灭的炉火！'}
+    ],
+    after:[
+      {who:'旁白',text:'最后一座丹炉缓缓熄灭，火焰中飘出甘草温和的甜香。'},
+      {who:'石磐',side:'left',text:'前面就是魔王城。这一次，我站最前面。'}
+    ]
+  },
+  {
+    title:'终章 · 魔王城', bg:'castle', boss:4,
+    intro:[
+      {who:'旁白',text:'魔王城上空悬着破碎的《神农本草经》，黑色药页像乌鸦一样盘旋。'},
+      {who:'蚀药之主',side:'right',text:'你一路辨药、救人、变强。可你终会明白，疾病与离别永远无法被完全消灭。'},
+      {who:'药王',side:'left',text:'勇者，它曾是司掌药籍的仙官。它的错误不是不懂药，而是太害怕失去。'},
+      {who:'勇者',side:'left',text:'我不能让所有人永生，但我能让此刻的药香传下去。'}
+    ],
+    before:[
+      {who:'蚀药之主',side:'right',text:'那就用你的答案，接下这最后一剂“乱世之药”！'}
+    ],
+    after:[
+      {who:'蚀药之主',side:'right',text:'原来如此……本草的力量，从不是独占，而是在人与人之间传递。'},
+      {who:'旁白',text:'魔王化作金色药尘。破碎的药典重新合拢，神农大陆的药田在同一夜抽出新芽。'}
+    ]
+  }
+];
+
+const ENDING = [
+  {bg:'valley',who:'旁白',text:'瘴气退去，河流重新清澈。孩子们在药田边听药师讲起每一株草的名字。'},
+  {bg:'valley',who:'药王',side:'left',text:'你没有成为独占百草的神，却成了真正的勇者。因为你懂得：用药的人，首先要有一颗爱人的心。'},
+  {bg:'title',who:'旁白',text:'《本草勇者传：药王的试炼》——第一卷终。'},
+  {bg:'title',who:'旁白',text:'以百草为剑，以仁心为盾。愿你在现实中也能保持好奇、敬畏与温柔。'}
+];
+
+const HERO_ENDING = {
+  sword:{who:'林砚',text:'林砚把剑上的药香擦净，回到药王谷。此后他教弟子的第一招，不是斩击，而是辨认眼前的草药。'},
+  herb:{who:'苏芷',text:'苏芷在重建的药田里种下第一株幼苗。她知道，只要还有人愿意尝药、记药、传药，春天就不会真正消失。'},
+  talisman:{who:'陆玄',text:'陆玄将最后一道雷符封入医书夹层。符纸会旧，但书中的性味、归经与功效，仍会在每一次救治中发光。'},
+  shield:{who:'石磐',text:'石磐重新坐回药圃门前。山风掠过，他像过去一样沉默，却比任何时候都更像一座让人安心的山。'}
+};
+</script>
+<script>/* 本草勇者传：横版回合制 RPG */
+const app = document.getElementById('app');
+const SAVE_KEY = 'bencao-rpg-horizontal-v1';
+const $ = s => app.querySelector(s);
+const $$ = s => [...app.querySelectorAll(s)];
+const rand = (a,b)=>a+Math.random()*(b-a);
+const pick = arr=>arr[Math.floor(Math.random()*arr.length)];
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+let save = loadSave();
+let run = null;
+let battle = null;
+let story = null;
+let modalCloseCallback = null;
+
+function loadSave(){
+  try{return Object.assign({hero:null,maxStage:0,completed:false,codex:{},muted:false,voice:true},JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}
+  catch(e){return {hero:null,maxStage:0,completed:false,codex:{},muted:false,voice:true};}
+}
+function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
+
+const HERBS = (window.HERB_IMAGES||[]).map(h=>Object.assign({},h,HERB_DETAILS[h.id]||{}));
+
+/* ---------- 音效与配音：全部程序合成/系统语音，无外部音频 ---------- */
+const AudioEngine = {
+  ctx:null, step:0, timer:null, mode:'title',
+  ensure(){
+    if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume();return;}
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+    this.ctx=new AC(); this.master=this.ctx.createGain(); this.master.gain.value=save.muted?0:.16; this.master.connect(this.ctx.destination);
+  },
+  tone(freq,dur=.12,type='square',vol=.5,when=0){
+    if(!this.ctx||save.muted)return;
+    const t=this.ctx.currentTime+when,o=this.ctx.createOscillator(),g=this.ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+dur+.02);
+  },
+  sfx(name){
+    this.ensure();
+    if(name==='correct'){[523,659,784].forEach((f,i)=>this.tone(f,.12,'square',.45,i*.07));}
+    if(name==='wrong'){this.tone(180,.22,'sawtooth',.35);this.tone(120,.25,'sawtooth',.25,.08);}
+    if(name==='hit'){this.tone(90,.16,'sawtooth',.5);}
+    if(name==='heal'){[392,523,659,784].forEach((f,i)=>this.tone(f,.16,'sine',.35,i*.08));}
+    if(name==='skill'){[330,494,660,988].forEach((f,i)=>this.tone(f,.1,'square',.38,i*.055));}
+    if(name==='victory'){[523,659,784,1046,784,1046].forEach((f,i)=>this.tone(f,.18,'square',.4,i*.12));}
+    if(name==='defeat'){[330,262,208,156].forEach((f,i)=>this.tone(f,.28,'triangle',.4,i*.16));}
+    if(name==='select'){this.tone(660,.07,'square',.25);}
+  },
+  startMusic(mode){
+    this.mode=mode; this.ensure(); if(this.timer)clearInterval(this.timer);
+    const bass=mode==='battle'?[110,110,147,98]:mode==='boss'?[82,82,110,73]:[131,147,165,147];
+    const lead=mode==='battle'?[440,523,659,523,587,659,784,659]:mode==='boss'?[330,392,466,392,311,392,466,587]:[523,587,659,784,659,587,523,440];
+    this.step=0;
+    this.timer=setInterval(()=>{
+      if(save.muted||!this.ctx)return;
+      const i=this.step++;
+      if(i%2===0)this.tone(bass[(i/2)%bass.length],.18,'triangle',.32);
+      if(i%1===0)this.tone(lead[i%lead.length],.09,'square',.12);
+    },230);
+  },
+  stopMusic(){if(this.timer)clearInterval(this.timer);this.timer=null;}
+};
+const Voice = {
+  speak(text){
+    if(!save.voice||!('speechSynthesis' in window))return;
+    try{
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text.replace(/[「」]/g,''));
+      u.lang='zh-CN';u.rate=1.04;u.pitch=1.05;
+      const vs=speechSynthesis.getVoices().filter(v=>/zh|Chinese|Mandarin/i.test(v.lang+v.name));
+      if(vs.length)u.voice=vs[0];
+      speechSynthesis.speak(u);
+    }catch(e){}
+  },
+  stop(){if('speechSynthesis' in window)speechSynthesis.cancel();}
+};
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+
+/* ---------- 程序像素 SVG ---------- */
+function heroSVG(type){
+  const h=HEROES[type]||HEROES.sword,c=h.color;
+  let extra='';
+  if(type==='sword')extra=`
+    <rect x="47" y="8" width="3" height="34" fill="#dcecff" stroke="#1b1420" stroke-width="1.5"/>
+    <rect x="43" y="39" width="11" height="3" fill="#e1b64f" stroke="#1b1420" stroke-width="1.5"/>
+    <rect x="47" y="42" width="3" height="7" fill="#5b3a22"/>`;
+  if(type==='herb')extra=`
+    <path d="M45 27 C55 17 58 25 49 32 C56 31 57 39 47 38 Z" fill="#69d66f" stroke="#1b1420" stroke-width="1.5"/>
+    <rect x="43" y="34" width="3" height="14" fill="#3c7a35"/>`;
+  if(type==='talisman')extra=`
+    <rect x="45" y="24" width="10" height="15" fill="#ffe27a" stroke="#1b1420" stroke-width="1.5"/>
+    <rect x="49" y="27" width="2" height="2" fill="#c43b2e"/><rect x="48" y="32" width="4" height="2" fill="#c43b2e"/>
+    <path d="M22 14 L32 7 L42 14 Z" fill="#3b3150" stroke="#1b1420" stroke-width="1.5"/>`;
+  if(type==='shield')extra=`
+    <path d="M13 27 L23 24 L23 39 C23 46 18 50 13 52 C8 50 4 46 4 39 L4 24 Z" fill="#d8a64a" stroke="#1b1420" stroke-width="2"/>
+    <path d="M13 29 L13 47" stroke="#7b4d22" stroke-width="2"/>`;
+  const hair = type==='herb'
+    ? `<path d="M23 15 Q32 5 41 15 L42 22 L22 22 Z" fill="#3a2418"/><circle cx="32" cy="10" r="4" fill="#3a2418"/>`
+    : `<path d="M23 15 Q25 8 32 9 Q40 8 42 16 L42 20 L23 20 Z" fill="#2b1b14"/>`;
+  return `<svg class="pixel-svg" viewBox="0 0 64 64" width="100%" height="100%" shape-rendering="crispEdges" aria-label="${h.name}">
+    <ellipse cx="32" cy="58" rx="17" ry="4" fill="rgba(0,0,0,.32)"/>
+    <rect x="25" y="45" width="6" height="10" fill="#292333" stroke="#171018" stroke-width="1.5"/>
+    <rect x="34" y="45" width="6" height="10" fill="#292333" stroke="#171018" stroke-width="1.5"/>
+    <rect x="23" y="53" width="9" height="4" fill="#171018"/><rect x="33" y="53" width="9" height="4" fill="#171018"/>
+    <path d="M20 27 L44 27 L48 48 L16 48 Z" fill="${c}" stroke="#171018" stroke-width="2"/>
+    <rect x="20" y="36" width="24" height="4" fill="#3a2418"/>
+    <rect x="29" y="36" width="6" height="4" fill="#e1b64f"/>
+    <rect x="15" y="29" width="6" height="15" fill="${c}" stroke="#171018" stroke-width="1.5"/>
+    <rect x="43" y="29" width="6" height="15" fill="${c}" stroke="#171018" stroke-width="1.5"/>
+    <rect x="16" y="42" width="5" height="5" fill="#f2c49b"/><rect x="44" y="42" width="5" height="5" fill="#f2c49b"/>
+    <rect x="25" y="14" width="14" height="13" fill="#f2c49b" stroke="#171018" stroke-width="1.5"/>
+    ${hair}
+    <rect x="28" y="21" width="2.5" height="2.5" fill="#171018"/><rect x="35" y="21" width="2.5" height="2.5" fill="#171018"/>
+    <rect x="30" y="25" width="5" height="1.5" fill="#9b5b45"/>
+    ${extra}
+  </svg>`;
+}
+function bossSVG(type){
+  const common='shape-rendering="crispEdges" width="100%" height="100%"';
+  if(type==='puppet')return `<svg viewBox="0 0 80 80" ${common}><ellipse cx="40" cy="72" rx="25" ry="5" fill="rgba(0,0,0,.35)"/>
+    <rect x="24" y="34" width="32" height="34" fill="#8a5a32" stroke="#24170f" stroke-width="3"/><rect x="31" y="42" width="18" height="4" fill="#3d2718"/><rect x="31" y="52" width="18" height="4" fill="#3d2718"/>
+    <rect x="27" y="14" width="26" height="22" fill="#a9743e" stroke="#24170f" stroke-width="3"/><rect x="32" y="22" width="5" height="5" fill="#b8ff7a"/><rect x="44" y="22" width="5" height="5" fill="#b8ff7a"/>
+    <path d="M25 15 Q40 2 55 15 L50 20 Q40 13 30 20 Z" fill="#477a35" stroke="#24170f" stroke-width="2"/>
+    <path d="M18 40 L8 31 M62 40 L72 31" stroke="#5b3a22" stroke-width="6"/></svg>`;
+  if(type==='ice')return `<svg viewBox="0 0 80 80" ${common}><ellipse cx="40" cy="72" rx="24" ry="5" fill="rgba(0,0,0,.28)"/>
+    <polygon points="40,8 61,31 56,66 24,66 19,31" fill="#9fe6ff" stroke="#17384d" stroke-width="3"/>
+    <polygon points="40,8 40,66 24,66 19,31" fill="#62b9dd" opacity=".75"/>
+    <polygon points="20,20 29,31 15,34" fill="#e8fbff" stroke="#17384d" stroke-width="2"/><polygon points="60,20 51,31 65,34" fill="#e8fbff" stroke="#17384d" stroke-width="2"/>
+    <rect x="30" y="38" width="6" height="6" fill="#12324a"/><rect x="45" y="38" width="6" height="6" fill="#12324a"/><path d="M31 53 L49 53 L44 59 L36 59 Z" fill="#17384d"/></svg>`;
+  if(type==='furnace')return `<svg viewBox="0 0 80 80" ${common}><ellipse cx="40" cy="72" rx="27" ry="5" fill="rgba(0,0,0,.38)"/>
+    <path d="M18 35 H62 L57 69 H23 Z" fill="#6e3027" stroke="#210d0b" stroke-width="3"/><rect x="14" y="29" width="52" height="10" fill="#3a211d" stroke="#210d0b" stroke-width="3"/>
+    <path d="M29 29 C20 17 34 13 31 4 C43 13 39 19 45 27 C49 18 57 20 53 10 C65 24 58 31 52 35 Z" fill="#ff8a32" stroke="#7a2418" stroke-width="2"/>
+    <rect x="29" y="45" width="22" height="15" fill="#ffd15c" stroke="#210d0b" stroke-width="2"/><rect x="34" y="49" width="4" height="4" fill="#7a1e18"/><rect x="43" y="49" width="4" height="4" fill="#7a1e18"/></svg>`;
+  if(type==='demon')return `<svg viewBox="0 0 80 80" ${common}><ellipse cx="40" cy="73" rx="27" ry="5" fill="rgba(0,0,0,.45)"/>
+    <path d="M18 31 L8 10 L29 23 M62 31 L72 10 L51 23" fill="#d8b45a" stroke="#160b18" stroke-width="3"/>
+    <path d="M20 28 Q40 12 60 28 L66 68 H14 Z" fill="#332044" stroke="#120914" stroke-width="3"/>
+    <rect x="27" y="25" width="26" height="20" fill="#d8c1a0" stroke="#120914" stroke-width="3"/><rect x="31" y="33" width="6" height="5" fill="#ffcf4d"/><rect x="44" y="33" width="6" height="5" fill="#ffcf4d"/>
+    <path d="M31 43 Q40 49 49 43" fill="none" stroke="#5b1d2b" stroke-width="3"/>
+    <path d="M17 45 L4 58 L17 61 Z M63 45 L76 58 L63 61 Z" fill="#21142d" stroke="#120914" stroke-width="2"/>
+    <rect x="31" y="53" width="18" height="10" fill="#c9a24a" opacity=".8"/></svg>`;
+  return `<svg viewBox="0 0 80 80" ${common}><ellipse cx="40" cy="70" rx="25" ry="6" fill="rgba(0,0,0,.35)"/>
+    <path d="M17 42 C10 24 27 13 40 18 C55 10 72 25 63 43 C70 59 55 69 40 65 C24 70 10 58 17 42 Z" fill="#7b3fa0" stroke="#24102e" stroke-width="3"/>
+    <ellipse cx="31" cy="39" rx="6" ry="4" fill="#ffe45c"/><ellipse cx="50" cy="39" rx="6" ry="4" fill="#ffe45c"/>
+    <circle cx="32" cy="39" r="2" fill="#160b18"/><circle cx="51" cy="39" r="2" fill="#160b18"/>
+    <path d="M29 52 Q40 59 52 51" fill="none" stroke="#2a1030" stroke-width="4"/>
+    <path d="M22 20 Q28 29 18 34 M58 20 Q52 29 63 34" stroke="#4f9d57" stroke-width="4" fill="none"/></svg>`;
+}
+
+/* ---------- 通用渲染 ---------- */
+function show(id){$$('.screen').forEach(s=>s.classList.remove('active'));$('#'+id)?.classList.add('active');}
+function openModal(html){
+  let layer=$('#modalLayer');
+  if(!layer){layer=document.createElement('div');layer.id='modalLayer';layer.className='modal-layer';app.appendChild(layer);}
+  layer.innerHTML=`<div class="modal pixel-border">${html}</div>`;layer.style.display='flex';
+}
+function closeModal(){const l=$('#modalLayer');if(l){l.remove();}modalCloseCallback=null;}
+function toastLog(msg){const el=$('#battleLog');if(el)el.textContent=msg;}
+
+function renderTitle(){
+  Voice.stop();AudioEngine.startMusic('title');
+  app.innerHTML=`
+  <section class="screen active bg bg-title" id="titleScreen">
+    <div class="bg-layer"></div>
+    <button class="icon-btn" data-action="toggle-voice" title="配音开关">${save.voice?'🔊':'🔇'}</button>
+    <div class="title-heroes">${Object.keys(HEROES).map(k=>`<div class="sprite float" style="width:clamp(58px,9vw,104px);height:clamp(58px,9vw,104px)">${heroSVG(k)}</div>`).join('')}</div>
+    <div class="title-wrap">
+      <h1 class="game-logo">本草勇者传</h1>
+      <div class="game-sub">药王的试炼 · 横版回合制RPG</div>
+      <div class="title-actions">
+        <button class="btn gold" data-action="new-game">${save.hero?'重新选择勇者':'开始试炼'}</button>
+        ${save.hero&&(save.maxStage>0||save.completed)?`<button class="btn blue" data-action="continue">${save.completed?'重温最终战':'继续第 '+(save.maxStage+1)+' 章'}</button>`:''}
+        <button class="btn ghost" data-action="codex">本草图鉴（${Object.keys(save.codex).length}/${HERBS.length}）</button>
+      </div>
+    </div>
+    <div class="title-foot">建议横屏游玩 · 辨药成功才能攻击/防御 · 进度自动保存在本机</div>
+  </section>`;
+}
+
+function renderHeroSelect(){
+  AudioEngine.sfx('select');
+  app.innerHTML=`<section class="screen active bg bg-valley" id="selectScreen">
+    <div class="select-wrap">
+      <h2 class="screen-title">选择你的勇者之道</h2>
+      <div class="hero-grid">
+        ${Object.entries(HEROES).map(([k,h])=>`
+          <button class="hero-card pixel-border ${save.hero===k?'selected':''}" data-action="pick-hero" data-hero="${k}">
+            <div class="sprite">${heroSVG(k)}</div>
+            <h3>${h.name}</h3><div class="role">${h.role}</div>
+            <p>${h.bg}</p>
+            <div class="skill-mini"><b>${h.skill.name}</b><br>${h.skill.desc}</div>
+          </button>`).join('')}
+      </div>
+      <div class="select-actions">
+        <button class="btn ghost" data-action="title">返回</button>
+        <button class="btn gold" data-action="confirm-hero" ${save.hero?'':'disabled'}>踏上旅途</button>
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ---------- 剧情 ---------- */
+function playScenes(scenes,done){
+  story={scenes,index:0,done,typing:false,timer:null};
+  show('storyScreen');
+  if(!$('#storyScreen')){
+    app.insertAdjacentHTML('beforeend',`<section class="screen active" id="storyScreen"><div class="story-stage" id="storyStage"></div></section>`);
+  }
+  renderStoryScene();
+}
+function currentHeroName(){return HEROES[save.hero]?.name||'勇者';}
+function renderStoryScene(){
+  if(!story)return;
+  const sc=story.scenes[story.index];if(!sc){finishStory();return;}
+  if(sc.who==='勇者')sc=Object.assign({},sc,{who:currentHeroName()});
+  Voice.speak(`${sc.who?sc.who+'：':''}${sc.text}`);
+  const bg=sc.bg||CHAPTERS[run?.stage||0]?.bg||'valley';
+  const isLeft=sc.side!=='right';
+  const speaker=sc.who||'旁白';
+  const portrait = ['林砚','苏芷','陆玄','石磐'].includes(sc.who)
+    ? heroSVG(Object.keys(HEROES).find(k=>HEROES[k].name===sc.who))
+    : (sc.who==='蚀药之主'?bossSVG('demon'):sc.who==='蚀药瘴妖'?bossSVG('miasma'):sc.who==='枯叶药傀'?bossSVG('puppet'):sc.who==='寒髓冰魈'?bossSVG('ice'):sc.who==='丹炉炎魔'?bossSVG('furnace'):'');
+  $('#storyScreen').innerHTML=`
+    <div class="bg bg-${bg}"></div>
+    <div class="story-controls">
+      <button class="btn small ghost" data-action="story-skip">跳过</button>
+      <button class="btn small ghost" data-action="toggle-voice">${save.voice?'配音开':'配音关'}</button>
+    </div>
+    ${sc.place?`<div class="story-place">${sc.place}</div>`:''}
+    ${portrait?`<div class="story-sprite ${isLeft?'left':'right'}">${portrait}</div>`:''}
+    <div class="dialogue" data-action="story-next">
+      ${speaker!=='旁白'?`<span class="speaker">${speaker}</span>`:''}
+      <div class="text" id="typeText"></div>
+      <span class="next">点击继续 ▸</span>
+    </div>`;
+  typeWriter(sc.text);
+}
+function typeWriter(text){
+  const el=$('#typeText');if(!el)return;let i=0;story.typing=true;el.textContent='';
+  clearInterval(story.timer);
+  story.timer=setInterval(()=>{
+    i++;el.textContent=text.slice(0,i);
+    if(i>=text.length){clearInterval(story.timer);story.typing=false;}
+  },24);
+}
+function nextStory(){
+  if(!story)return;
+  if(story.typing){clearInterval(story.timer);$('#typeText').textContent=story.scenes[story.index].text;story.typing=false;return;}
+  story.index++;
+  if(story.index>=story.scenes.length)finishStory();else renderStoryScene();
+}
+function finishStory(){
+  Voice.stop();
+  const current=story;
+  const cb=current?.done;
+  if(current?.timer)clearInterval(current.timer);
+  story=null;
+  cb&&cb();
+}
+
+/* ---------- 战斗 ---------- */
+function newRun(){
+  const h=HEROES[save.hero];
+  run={stage:save.maxStage||0,maxHp:100,hp:100,atk:18,potions:3,energy:30,
+    power:0,crit:.10,energyGain:1,guardBonus:0,empowered:false,upgrades:[]};
+  return run;
+}
+function startStage(i){
+  if(i>=CHAPTERS.length){playEnding();return;}
+  run.stage=i;save.maxStage=i;persist();
+  const ch=CHAPTERS[i];
+  playScenes(ch.intro.map(s=>Object.assign({bg:ch.bg},s)),()=>{
+    playScenes(ch.before.map(s=>Object.assign({bg:ch.bg},s)),()=>startBattle(i));
+  });
+}
+function startBattle(i){
+  const b=BOSSES[i];
+  const hp=Math.round(b.hp*(1+i*.08));
+  battle={index:i,boss:b,enemyMax:hp,enemyHp:hp,enemyAtk:Math.round(b.atk*(1+i*.04)),
+    phase:'player',question:null,busy:false,shield:0,guardTurns:0,vulnTurns:0,pendingSkill:null,log:'辨出药材名称，发动攻击！'};
+  AudioEngine.startMusic(i===4?'boss':'battle');
+  renderBattleShell();
+  nextPlayerQuestion();
+}
+function renderBattleShell(){
+  const h=HEROES[save.hero];
+  show('battleScreen');
+  $('#battleScreen')?.remove();
+  app.insertAdjacentHTML('beforeend',`<section class="screen active" id="battleScreen">
+    <div class="battle-wrap">
+      <div class="hud">
+        <div class="hud-card">
+          <div class="hud-name"><b>${h.name}</b><span id="hpText"></span></div>
+          <div class="hpbar"><i id="hpBar"></i></div>
+          <div class="energybar"><i id="energyBar"></i></div>
+          <div class="shieldbar"><i id="shieldBar"></i></div>
+        </div>
+        <div class="stage-label" id="stageLabel"></div>
+        <div class="hud-card right">
+          <div class="hud-name"><b id="enemyName"></b><span id="enemyHpText"></span></div>
+          <div class="hpbar"><i id="enemyHpBar"></i></div>
+        </div>
+      </div>
+      <div class="battle-stage" id="battleStage">
+        <div class="bg bg-${CHAPTERS[battle.index].bg}"></div>
+        <div class="buff-row" id="buffRow"></div>
+        <div class="intent" id="intentText"></div>
+        <div class="fighter hero" id="heroFighter">${heroSVG(save.hero)}</div>
+        <div class="fighter enemy" id="enemyFighter">${bossSVG(battle.boss.type)}</div>
+        <div class="battle-log" id="battleLog"></div>
+      </div>
+      <div class="quiz-panel">
+        <div class="quiz-visual">
+          <img class="herb-img" id="herbImg" alt="药材图片" data-action="zoom-herb">
+          <div class="quiz-tag" id="quizTag">辨药</div>
+        </div>
+        <div class="quiz-main">
+          <div class="quiz-prompt"><span id="quizPrompt"></span><span class="phase" id="phaseText"></span></div>
+          <div class="options" id="options"></div>
+          <div class="command-row" id="commandRow"></div>
+          <div class="quiz-feedback" id="feedback"></div>
+        </div>
+      </div>
+    </div>
+  </section>`);
+  updateHUD();
+}
+function updateHUD(){
+  if(!battle||!run)return;
+  $('#hpText').textContent=`生命 ${Math.max(0,Math.round(run.hp))}/${run.maxHp}`;
+  $('#hpBar').style.width=`${clamp(run.hp/run.maxHp*100,0,100)}%`;
+  $('#energyBar').style.width=`${clamp(run.energy,0,100)}%`;
+  $('#shieldBar').style.width=`${clamp(battle.shield/80*100,0,100)}%`;
+  $('#enemyName').textContent=`${battle.boss.icon||'👹'} ${battle.boss.name}`;
+  $('#enemyHpText').textContent=`${Math.max(0,Math.round(battle.enemyHp))}/${battle.enemyMax}`;
+  $('#enemyHpBar').style.width=`${clamp(battle.enemyHp/battle.enemyMax*100,0,100)}%`;
+  $('#stageLabel').innerHTML=`${battle.boss.place}<br>威胁 ${'★'.repeat(battle.index+1)}`;
+  $('#intentText').textContent=battle.phase==='enemy'?`敌方回合：${battle.boss.attackLine}`:'你的回合：辨药成功即可攻击';
+  const buffs=[];
+  if(battle.shield>0)buffs.push(`药盾 ${Math.round(battle.shield)}`);
+  if(battle.guardTurns>0)buffs.push(`减伤 ${battle.guardTurns}回合`);
+  if(battle.vulnTurns>0)buffs.push(`易伤 ${battle.vulnTurns}回合`);
+  if(run.empowered)buffs.push('药心强化');
+  $('#buffRow').innerHTML=buffs.map(x=>`<span class="buff">${x}</span>`).join('');
+  const skill=HEROES[save.hero].skill;
+  $('#commandRow').innerHTML=`
+    <button class="btn small skill-btn ${run.energy>=skill.cost?'ready':''}" data-action="skill" ${run.energy>=skill.cost?'':'disabled'}>${skill.name} ${skill.cost}</button>
+    <button class="btn small ghost" data-action="potion" ${run.potions>0?'':'disabled'}>汤药×${run.potions}</button>
+    <button class="btn small red" data-action="retreat">撤退</button>`;
+}
+function makeQuestion(phase){
+  const target=pick(HERBS);
+  unlock(target.id);
+  if(phase==='attack'){
+    const others=shuffle(HERBS.filter(h=>h.id!==target.id)).slice(0,3);
+    return {phase,herbId:target.id,image:target.image,prompt:'攻击辨药：这味药叫什么？',tag:'名称',
+      options:shuffle([target,...others]).map(h=>({text:h.name,correct:h.id===target.id}))};
+  }
+  const types=['image','nature','meridian','effect'];
+  const type=pick(types);
+  if(type==='nature'||type==='meridian'||type==='effect'){
+    const field=type==='nature'?'nature':type==='meridian'?'meridian':'short';
+    const label=type==='nature'?'性味':type==='meridian'?'归经':'主要功效';
+    const answer=target[field];
+    const vals=[...new Set(HERBS.filter(h=>h.id!==target.id&&h[field]).map(h=>h[field]))];
+    if(answer&&vals.length>=3){
+      const wrong=shuffle(vals).slice(0,3);
+      return {phase,herbId:target.id,image:target.image,prompt:`防御辨药：它的${label}是？`,tag:label,
+        options:shuffle([answer,...wrong]).map((t,i)=>({text:t,correct:t===answer}))};
+    }
+  }
+  return {phase,herbId:target.id,image:target.image,prompt:'防御辨药：这味药叫什么？',tag:'名称',
+    options:shuffle([target,...shuffle(HERBS.filter(h=>h.id!==target.id)).slice(0,3)]).map(h=>({text:h.name,correct:h.id===target.id}))};
+}
+function renderQuestion(q){
+  battle.question=q;battle.busy=false;
+  $('#herbImg').src=q.image;$('#quizPrompt').textContent=q.prompt;$('#quizTag').textContent=q.tag;
+  $('#phaseText').textContent=q.phase==='attack'?'玩家攻击回合':'BOSS攻击 · 防御回合';
+  $('#feedback').textContent='';
+  $('#options').innerHTML=q.options.map((o,i)=>`<button class="opt" data-action="answer" data-i="${i}">${o.text}</button>`).join('');
+  updateHUD();
+}
+function nextPlayerQuestion(){
+  battle.phase='player';battle.pendingSkill=null;
+  setLog('你的回合：辨药成功，攻击成立！');
+  renderQuestion(makeQuestion('attack'));
+}
+function nextEnemyQuestion(){
+  battle.phase='enemy';
+  setLog('对方回合：辨药成功，才能防御！');
+  renderQuestion(makeQuestion('defense'));
+}
+function setLog(t){battle.log=t;const el=$('#battleLog');if(el)el.textContent=t;}
+function floatText(selector,text,kind=''){
+  const stage=$('#battleStage'),f=$(selector);if(!stage||!f)return;
+  const r=f.getBoundingClientRect(),sr=stage.getBoundingClientRect();
+  const el=document.createElement('div');el.className=`float-dmg ${kind}`;el.textContent=text;
+  el.style.left=`${r.left-sr.left+r.width*.5+rand(-12,12)}px`;el.style.top=`${r.top-sr.top+10}px`;
+  stage.appendChild(el);setTimeout(()=>el.remove(),1000);
+}
+function animate(selector,cls){const el=$(selector);if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);}
+function answer(i){
+  if(!battle||battle.busy)return;
+  const q=battle.question;if(!q)return;battle.busy=true;
+  const correct=q.options[i].correct;
+  $$('#options .opt').forEach((btn,idx)=>{btn.disabled=true;if(q.options[idx].correct)btn.classList.add('correct');else if(idx===i)btn.classList.add('wrong');});
+  if(correct)AudioEngine.sfx('correct');else AudioEngine.sfx('wrong');
+  if(q.phase==='attack'){
+    if(correct){
+      run.energy=clamp(run.energy+26*run.energyGain,0,100);
+      let dmg=Math.round(run.atk*(1+run.power*.2));
+      let label='';
+      const skill=battle.pendingSkill;
+      if(skill){
+        AudioEngine.sfx('skill');
+        if(save.hero==='sword'){dmg=Math.round(dmg*2.3);run.empowered=true;label=HEROES.sword.skill.name;}
+        if(save.hero==='talisman'){dmg=Math.round(dmg*1.8);battle.vulnTurns=2;label=HEROES.talisman.skill.name;}
+        if(save.hero==='herb'){
+          dmg=0;const heal=Math.round(run.maxHp*.22+18);run.hp=clamp(run.hp+heal,0,run.maxHp);battle.shield+=18;
+          floatText('#heroFighter',`+${heal}`,'heal');AudioEngine.sfx('heal');label=HEROES.herb.skill.name;
+        }
+        if(save.hero==='shield'){
+          dmg=0;battle.shield+=34;battle.guardTurns=2;floatText('#heroFighter','药盾+34','block');label=HEROES.shield.skill.name;
+        }
+        run.energy=Math.max(0,run.energy-HEROES[save.hero].skill.cost);
+      }else{
+        let crit=Math.random()<run.crit;
+        if(run.empowered){crit=true;run.empowered=false;}
+        if(crit){dmg=Math.round(dmg*1.75);floatText('#enemyFighter','暴击 '+dmg);}else floatText('#enemyFighter','-'+dmg);
+      }
+      if(battle.vulnTurns>0 && dmg>0)dmg=Math.round(dmg*1.25);
+      if(dmg>0){
+        battle.enemyHp=Math.max(0,battle.enemyHp-dmg);
+        animate('#enemyFighter','hit');animate('#heroFighter','attack-right');
+      }
+      if(label)setLog(dmg>0?`${label}命中！造成 ${dmg} 点伤害。`:`${label}生效！`);
+      else setLog(`辨药正确！攻击造成 ${dmg} 点伤害。`);
+      if(battle.vulnTurns>0)battle.vulnTurns--;
+      updateHUD();
+      if(battle.enemyHp<=0){setTimeout(victory,850);return;}
+      setTimeout(nextEnemyQuestion,1050);
+    }else{
+      setLog('辨药失败，本次攻击落空！');floatText('#heroFighter','未命中');
+      setTimeout(nextEnemyQuestion,950);
+    }
+  }else{
+    let raw=battle.enemyAtk;
+    if(correct){
+      let reduce=.62+run.guardBonus;
+      if(battle.guardTurns>0)reduce+=.25;
+      reduce=clamp(reduce,0,.94);
+      let dmg=Math.max(1,Math.round(raw*(1-reduce)));
+      let absorbed=Math.min(battle.shield,dmg);battle.shield-=absorbed;dmg-=absorbed;
+      battle.hp=run.hp=clamp(run.hp-dmg,0,run.maxHp);
+      animate('#heroFighter','hit');AudioEngine.sfx('hit');
+      floatText('#heroFighter',absorbed>0?`盾挡${absorbed} -${dmg}`:`-${dmg}`,'block');
+      setLog(`防御成功！伤害大幅降低${absorbed?`，药盾抵挡 ${absorbed}`:''}。`);
+      run.energy=clamp(run.energy+20*run.energyGain,0,100);
+      if(battle.guardTurns>0)battle.guardTurns--;
+    }else{
+      let absorbed=Math.min(battle.shield,raw);battle.shield-=absorbed;raw-=absorbed;
+      run.hp=clamp(run.hp-raw,0,run.maxHp);
+      animate('#heroFighter','hit');AudioEngine.sfx('hit');floatText('#heroFighter',`-${raw}`);
+      setLog(`防御失败！受到 ${raw} 点伤害。`);
+    }
+    updateHUD();
+    if(run.hp<=0){setTimeout(defeat,850);return;}
+    setTimeout(nextPlayerQuestion,1050);
+  }
+}
+function useSkill(){
+  if(!battle||battle.phase!=='player'||battle.busy)return;
+  const cost=HEROES[save.hero].skill.cost;
+  if(run.energy<cost)return;
+  battle.pendingSkill=save.hero;AudioEngine.sfx('select');
+  setLog(`即将释放「${HEROES[save.hero].skill.name}」，请答对攻击辨药！`);
+  $('#feedback').textContent=HEROES[save.hero].skill.desc;
+}
+function usePotion(){
+  if(!battle||battle.phase!=='player'||battle.busy||run.potions<=0)return;
+  run.potions--;const heal=Math.round(run.maxHp*.45);run.hp=clamp(run.hp+heal,0,run.maxHp);
+  AudioEngine.sfx('heal');floatText('#heroFighter',`+${heal}`,'heal');setLog('喝下汤药，恢复生命。敌方回合开始！');updateHUD();
+  battle.busy=true;setTimeout(nextEnemyQuestion,850);
+}
+function victory(){
+  AudioEngine.sfx('victory');AudioEngine.stopMusic();
+  animate('#enemyFighter','dead');
+  const i=battle.index;
+  save.maxStage=Math.max(save.maxStage,i+1);if(i===4)save.completed=true;persist();
+  setTimeout(()=>{
+    playScenes(CHAPTERS[i].after.map(s=>Object.assign({bg:CHAPTERS[i].bg},s)),()=>{
+      if(i<4)showUpgrade();else playEnding();
+    });
+  },900);
+}
+function defeat(){
+  AudioEngine.sfx('defeat');AudioEngine.stopMusic();animate('#heroFighter','dead');
+  setTimeout(()=>{
+    openModal(`<h2>勇者倒下了</h2><p>辨错的药性化作瘴气，但药王的试炼不会因此结束。重新稳住呼吸，再辨一次。</p>
+      <div class="center-actions">
+        <button class="btn gold" data-action="retry">重新挑战</button>
+        <button class="btn ghost" data-action="title">返回标题</button>
+      </div>`);
+  },900);
+}
+function retryBattle(){
+  closeModal();run.hp=run.maxHp;run.energy=Math.max(run.energy,35);battle=null;startBattle(run.stage);
+}
+function showUpgrade(){
+  const choices=shuffle(UPGRADES).slice(0,3);
+  openModal(`<div class="upgrade-kicker" style="text-align:center;color:#9a4d22;font-weight:900">BOSS 已净化</div>
+    <h2>选择本草赐福</h2><p style="text-align:center;margin-top:0">强化会在本次旅程后续战斗中持续生效。</p>
+    <div class="upgrade-grid">${choices.map(u=>`
+      <button class="up-card" data-action="upgrade" data-id="${u.id}">
+        <div class="up-icon">${u.icon}</div><b>${u.name}</b><small>${u.desc}</small>
+      </button>`).join('')}</div>`);
+}
+function chooseUpgrade(id){
+  const u=UPGRADES.find(x=>x.id===id);if(!u)return;
+  AudioEngine.sfx('heal');
+  if(id==='power')run.power++;
+  if(id==='vitality'){run.maxHp+=28;run.hp=run.maxHp;}
+  if(id==='crit')run.crit+=.12;
+  if(id==='energy')run.energyGain+=.3;
+  if(id==='guard')run.guardBonus+=.12;
+  if(id==='potion')run.potions+=2;
+  run.upgrades.push(id);closeModal();
+  if(run.stage<CHAPTERS.length-1)startStage(run.stage+1);else playEnding();
+}
+function playEnding(){
+  const scenes=[...ENDING];
+  const he=HERO_ENDING[save.hero];if(he)scenes.splice(2,0,{bg:'valley',...he});
+  playScenes(scenes,()=>{save.completed=true;persist();renderTitle();});
+}
+
+/* ---------- 图鉴 ---------- */
+function renderCodex(){
+  const items=HERBS.map(h=>{
+    const got=!!save.codex[h.id];
+    return `<div class="codex-item ${got?'':'locked'}">
+      <img src="${h.image}" alt="${got?h.name:'未识别药材'}" data-action="${got?'zoom-herb':'none'}" data-id="${h.id}">
+      <b>${got?h.name:'？？？'}</b>
+      ${got?`<small>${h.nature}</small><small>${h.short}</small>`:'<small>战斗中辨认后解锁</small>'}
+    </div>`;
+  }).join('');
+  openModal(`<h2>本草图鉴 ${Object.keys(save.codex).length}/${HERBS.length}</h2>
+    <div class="codex-grid">${items}</div>
+    <div class="center-actions" style="margin-top:14px"><button class="btn gold" data-action="close-modal">返回</button></div>`);
+}
+function unlock(id){if(!save.codex[id]){save.codex[id]=true;persist();}}
+function zoomHerb(id){
+  const h=HERBS.find(x=>x.id===(id||battle?.question?.herbId));if(!h)return;
+  const layer=document.createElement('div');layer.className='img-viewer';
+  layer.innerHTML=`<button data-action="close-viewer">×</button><img src="${h.image}" alt="${h.name}">`;
+  layer.addEventListener('click',e=>{if(e.target===layer||e.target.dataset.action==='close-viewer')layer.remove();});
+  app.appendChild(layer);
+}
+
+/* ---------- 事件代理 ---------- */
+app.addEventListener('click',e=>{
+  const el=e.target.closest('[data-action]');if(!el)return;
+  const action=el.dataset.action;
+  if(action!=='story-next')AudioEngine.ensure();
+  switch(action){
+    case 'toggle-voice': save.voice=!save.voice;persist();if(!save.voice)Voice.stop();renderCurrentToggle();break;
+    case 'toggle-sound': save.muted=!save.muted;persist();if(AudioEngine.master)AudioEngine.master.gain.value=save.muted?0:.16;break;
+    case 'new-game': save.hero=null;renderHeroSelect();break;
+    case 'pick-hero': save.hero=el.dataset.hero;persist();AudioEngine.sfx('select');renderHeroSelect();break;
+    case 'confirm-hero':
+      if(!save.hero)return;
+      run=newRun(save.hero);save.maxStage=0;persist();
+      playScenes(PROLOGUE,()=>playScenes(HERO_INTRO[save.hero],()=>startStage(0)));
+      break;
+    case 'continue':
+      if(!save.hero){renderHeroSelect();return;}
+      run=newRun(save.hero);startStage(save.completed?4:save.maxStage);
+      break;
+    case 'title': Voice.stop();battle=null;story=null;renderTitle();break;
+    case 'codex': renderCodex();break;
+    case 'close-modal': closeModal();break;
+    case 'story-next': nextStory();break;
+    case 'story-skip': finishStory();break;
+    case 'answer': answer(+el.dataset.i);break;
+    case 'skill': useSkill();break;
+    case 'potion': usePotion();break;
+    case 'retry': retryBattle();break;
+    case 'upgrade': chooseUpgrade(el.dataset.id);break;
+    case 'retreat':
+      openModal(`<h2>撤回标题？</h2><p>当前BOSS战进度不会保留，但已解锁图鉴和章节进度会保存。</p>
+        <div class="center-actions"><button class="btn ghost" data-action="close-modal">继续战斗</button><button class="btn red" data-action="confirm-retreat">返回标题</button></div>`);
+      break;
+    case 'confirm-retreat': closeModal();battle=null;renderTitle();break;
+    case 'zoom-herb': zoomHerb(el.dataset.id);break;
+    case 'close-viewer': e.target.closest('.img-viewer')?.remove();break;
+  }
+});
+function renderCurrentToggle(){
+  const btn=$('[data-action="toggle-voice"]');if(btn)btn.textContent=save.voice?'🔊':'🔇';
+  const sbtn=$('[data-action="story-skip"]'); // 剧情页按钮单独刷新文本
+  if(story){const controls=$('.story-controls');if(controls){const b=controls.querySelector('[data-action="toggle-voice"]');if(b)b.textContent=save.voice?'配音开':'配音关';}}
+}
+
+/* 横屏提示 */
+const rotate=document.createElement('div');rotate.id='rotateTip';
+rotate.innerHTML=`<div class="rotate-icon">📱</div><b>请横屏游玩</b><span>横过来后可获得完整回合制战斗视野</span>`;
+document.body.appendChild(rotate);
+
+renderTitle();
+</script>
+</body>
+</html>
