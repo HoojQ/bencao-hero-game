@@ -116,9 +116,9 @@ img{image-rendering:auto}
 .stage-label{min-width:116px;text-align:center;align-self:center;background:rgba(0,0,0,.55);border:2px solid var(--gold);
   color:#ffe28a;padding:7px 9px;font-size:clamp(11px,1.5vw,14px)}
 .battle-stage{position:relative;min-height:0;border:3px solid var(--ink);box-shadow:inset 0 0 50px rgba(0,0,0,.35);overflow:hidden}
-.fighter{position:absolute;bottom:7%;width:clamp(92px,17vw,190px);height:clamp(92px,17vw,190px);z-index:3}
-.fighter.hero{left:6%}.fighter.enemy{right:6%}
-.fighter .sprite{width:100%;height:100%;filter:drop-shadow(0 10px 0 rgba(0,0,0,.28))}
+.fighter{position:absolute;bottom:6%;width:auto;height:clamp(78px,27dvh,150px);z-index:3;display:flex;align-items:flex-end;justify-content:center}
+.fighter.hero{left:7%}.fighter.enemy{right:7%}
+.fighter .pixel-sprite{flex:0 0 auto;filter:drop-shadow(0 10px 0 rgba(0,0,0,.28))}
 .fighter.attack-right{animation:lungeR .42s ease}.fighter.attack-left{animation:lungeL .42s ease}
 .fighter.hit{animation:shake .35s}
 .fighter.dead{animation:die .8s forwards}
@@ -222,7 +222,7 @@ img{image-rendering:auto}
   .hud{gap:5px}.hud-card{padding:4px 7px}.hud-name{margin-bottom:2px;font-size:12px}
   .hpbar,.energybar,.shieldbar{height:9px;margin-top:2px}
   .stage-label{padding:4px 7px;min-width:104px}
-  .fighter{width:clamp(78px,23dvh,142px);height:clamp(78px,23dvh,142px);bottom:5%}
+  .fighter{height:clamp(72px,30dvh,132px);bottom:4%}
   .intent{top:5px;padding:3px 8px}
   .battle-log{bottom:4px;padding:3px 8px}
   .quiz-panel{min-height:clamp(128px,45dvh,158px);padding:5px 8px;gap:8px}
@@ -260,21 +260,16 @@ img{image-rendering:auto}
   image-rendering:pixelated;filter:drop-shadow(0 7px 0 rgba(0,0,0,.28));
   animation:spriteWalk .62s linear infinite;transform-origin:50% 100%;
 }
+.pixel-sprite.cropped{width:auto;max-width:100%;background-position:0 0}
 .pixel-sprite.story-pixel{animation-duration:.8s}
 .enemy-sprite.boss .pixel-sprite{animation-duration:.78s}
 .enemy-sprite.elite .pixel-sprite{animation-duration:.56s}
 @keyframes spriteWalk{0%,49%{background-position-x:0}50%,100%{background-position-x:var(--x2,50%)}}
-.hero-sprite .pixel-sprite{transform:scale(1.72);filter:drop-shadow(0 7px 0 rgba(0,0,0,.32)) saturate(1.08)}
-.title-heroes .pixel-sprite{transform:scale(1.45)}
-.story-sprite .pixel-sprite{transform:scale(2.15)}
-.fighter.enemy.mob .pixel-sprite{transform:scale(1.85)}
-.fighter.enemy.elite .pixel-sprite{transform:scale(1.48)}
-.fighter.enemy.boss .pixel-sprite{transform:scale(1.22)}
+.hero-sprite .pixel-sprite{filter:drop-shadow(0 7px 0 rgba(0,0,0,.32)) saturate(1.08)}
 .story-sprite .pixel-sprite{filter:drop-shadow(0 12px 0 rgba(0,0,0,.3))}
-.fighter.enemy{width:clamp(96px,18vw,190px);height:clamp(96px,18vw,190px)}
-.fighter.enemy.mob{width:clamp(78px,14vw,145px);height:clamp(78px,14vw,145px);opacity:.96}
-.fighter.enemy.elite{width:clamp(108px,20vw,210px);height:clamp(108px,20vw,210px)}
-.fighter.enemy.boss{width:clamp(132px,25vw,252px);height:clamp(132px,25vw,252px);z-index:5}
+.fighter.enemy.mob{height:clamp(64px,23dvh,124px);opacity:.96}
+.fighter.enemy.elite{height:clamp(88px,31dvh,170px)}
+.fighter.enemy.boss{height:clamp(104px,38dvh,214px);z-index:5}
 .type-ice .pixel-sprite{filter:drop-shadow(0 0 10px rgba(117,215,232,.55)) drop-shadow(0 8px 0 rgba(0,0,0,.3))}
 .type-furnace .pixel-sprite{filter:drop-shadow(0 0 12px rgba(255,116,48,.62)) drop-shadow(0 8px 0 rgba(0,0,0,.3))}
 .type-demon .pixel-sprite,.type-cultist .pixel-sprite{filter:drop-shadow(0 0 13px rgba(174,83,255,.58)) drop-shadow(0 8px 0 rgba(0,0,0,.34))}
@@ -640,6 +635,8 @@ const HERO_ENDING = {
   shield:{who:'石磐',text:'石磐重新坐回药圃门前。山风掠过，他像过去一样沉默，却比任何时候都更像一座让人安心的山。'}
 };
 </script>
+<script>window.SPRITE_CROPS = {"c2":{"w":14,"h":16,"frames":3,"file":"c2.png"},"c4":{"w":14,"h":16,"frames":3,"file":"c4.png"},"c14":{"w":14,"h":16,"frames":3,"file":"c14.png"},"c16":{"w":15,"h":16,"frames":3,"file":"c16.png"},"c17":{"w":15,"h":16,"frames":3,"file":"c17.png"},"m1":{"w":15,"h":17,"frames":3,"file":"m1.png"},"m2":{"w":16,"h":18,"frames":3,"file":"m2.png"},"m3":{"w":16,"h":18,"frames":3,"file":"m3.png"},"m4":{"w":16,"h":18,"frames":3,"file":"m4.png"},"m5":{"w":16,"h":17,"frames":3,"file":"m5.png"},"m6":{"w":17,"h":17,"frames":3,"file":"m6.png"},"m7":{"w":12,"h":18,"frames":3,"file":"m7.png"},"m8":{"w":16,"h":17,"frames":3,"file":"m8.png"},"m9":{"w":18,"h":17,"frames":3,"file":"m9.png"},"m10":{"w":29,"h":32,"frames":3,"file":"m10.png"},"m11":{"w":32,"h":32,"frames":3,"file":"m11.png"},"m12":{"w":32,"h":31,"frames":3,"file":"m12.png"}};
+</script>
 <script>/* 本草勇者传：横版回合制 RPG */
 const app = document.getElementById('app');
 const SAVE_KEY = 'bencao-rpg-horizontal-v1';
@@ -912,6 +909,12 @@ const NAME_SPRITE = {
 };
 function spriteHTML(sprite, cls=''){
   if(!sprite)return '';
+  const prefix=sprite.sheet==='characters'?'c':'m';
+  const crop=window.SPRITE_CROPS?.[`${prefix}${sprite.row}`];
+  if(crop){
+    const x2=crop.frames>1?100/(crop.frames-1):0;
+    return `<div class="pixel-sprite cropped ${cls}" role="img" style="background-image:url('assets/sprites/crops/${crop.file}');background-size:${crop.frames*100}% 100%;aspect-ratio:${crop.w}/${crop.h};--x2:${x2}%"></div>`;
+  }
   const meta=sprite.sheet==='characters'?{rows:18,cols:3}:{rows:56,cols:4};
   const y=sprite.row/(meta.rows-1)*100;
   const x2=100/(meta.cols-1);

@@ -17,6 +17,8 @@ css = (ROOT / 'src/style.css').read_text()
 data = (ROOT / 'src/data.js').read_text()
 story = (ROOT / 'src/story.js').read_text()
 engine = (ROOT / 'src/engine.js').read_text()
+crops_path = ROOT / 'src/sprite-crops.js'
+crops = crops_path.read_text() if crops_path.exists() else ''
 voices_path = ROOT / 'src/voices.json'
 voices = json.loads(voices_path.read_text()) if voices_path.exists() else {}
 herb_js = 'window.HERB_IMAGES = ' + json.dumps(herbs, ensure_ascii=False) + ';'
@@ -39,6 +41,7 @@ html = f'''<!DOCTYPE html>
 <script>{voice_js}</script>
 <script>{data}</script>
 <script>{story}</script>
+<script>{crops}</script>
 <script>{engine}</script>
 </body>
 </html>

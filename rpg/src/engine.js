@@ -270,6 +270,12 @@ const NAME_SPRITE = {
 };
 function spriteHTML(sprite, cls=''){
   if(!sprite)return '';
+  const prefix=sprite.sheet==='characters'?'c':'m';
+  const crop=window.SPRITE_CROPS?.[`${prefix}${sprite.row}`];
+  if(crop){
+    const x2=crop.frames>1?100/(crop.frames-1):0;
+    return `<div class="pixel-sprite cropped ${cls}" role="img" style="background-image:url('assets/sprites/crops/${crop.file}');background-size:${crop.frames*100}% 100%;aspect-ratio:${crop.w}/${crop.h};--x2:${x2}%"></div>`;
+  }
   const meta=sprite.sheet==='characters'?{rows:18,cols:3}:{rows:56,cols:4};
   const y=sprite.row/(meta.rows-1)*100;
   const x2=100/(meta.cols-1);
