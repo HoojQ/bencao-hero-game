@@ -167,6 +167,24 @@ img{image-rendering:auto}
 .quiz-feedback{font:700 clamp(11px,1.4vw,13px)/1.3 "Noto Sans SC";min-height:16px;color:#6d351d;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* 成就 */
+.ach-toast-layer{position:absolute;z-index:120;top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;gap:8px;width:min(360px,92vw);pointer-events:none}
+.ach-toast{display:grid;grid-template-columns:46px 1fr;gap:10px;align-items:center;background:linear-gradient(180deg,#3a2817,#21150e);
+  border:2px solid var(--gold);box-shadow:0 5px 0 rgba(0,0,0,.45);color:#fff0bd;padding:9px 12px;animation:achIn .35s ease}
+.ach-toast.hide{opacity:0;transform:translateY(-12px);transition:.3s}
+.ach-toast .ach-icon{width:42px;height:42px;display:grid;place-items:center;background:rgba(255,214,102,.14);border:1px solid var(--gold);font-size:25px}
+.ach-toast small{display:block;color:#e8c766;font:700 11px "Noto Sans SC";letter-spacing:.12em}
+.ach-toast b{display:block;font-size:16px;line-height:1.2}.ach-toast span{display:block;font:11px/1.35 "Noto Sans SC";color:#e9d8ad}
+@keyframes achIn{from{opacity:0;transform:translateY(-18px) scale(.96)}to{opacity:1;transform:none}}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+.ach-card{background:#f8e6af;border:2px solid #8b6734;padding:9px;display:flex;flex-direction:column;gap:3px;min-height:126px}
+.ach-card.got{background:linear-gradient(180deg,#fff0b8,#e8c86d);border-color:#7a4d18;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
+.ach-card.locked{filter:grayscale(.75);opacity:.62}
+.ach-card .ach-icon{font-size:25px}.ach-card b{font-size:14px}.ach-card small{font:11px/1.45 "Noto Sans SC";color:#5d4328;min-height:30px}
+.ach-card span{font:11px "Noto Sans SC";color:#7a4d18;text-align:right;margin-top:auto}
+.ach-progress{height:7px;background:#d2b875;border:1px solid #6e4c22}.ach-progress i{display:block;height:100%;background:#4f9d57}
+
 /* 弹窗/强化/结局 */
 .modal-layer{position:absolute;inset:0;z-index:50;background:rgba(10,6,12,.72);display:flex;align-items:center;justify-content:center;padding:16px}
 .modal{width:min(760px,94vw);max-height:92%;overflow:auto;background:linear-gradient(180deg,#fff3cf,#e4c982);
@@ -240,6 +258,7 @@ img{image-rendering:auto}
 <body>
 <div id="app"></div>
 <script>window.HERB_IMAGES = [{"id": 1, "name": "山药", "image": "assets/01.jpg"}, {"id": 2, "name": "铁皮石斛", "image": "assets/02.jpg"}, {"id": 3, "name": "胖大海", "image": "assets/03.jpg"}, {"id": 4, "name": "白果", "image": "assets/04.jpg"}, {"id": 5, "name": "山茱萸", "image": "assets/05.jpg"}, {"id": 6, "name": "乌梅", "image": "assets/06.jpg"}, {"id": 7, "name": "天冬", "image": "assets/07.jpg"}, {"id": 8, "name": "赤小豆", "image": "assets/08.jpg"}, {"id": 9, "name": "阿胶", "image": "assets/09.jpg"}, {"id": 10, "name": "荷叶", "image": "assets/10.jpg"}, {"id": 11, "name": "杜仲叶", "image": "assets/11.jpg"}, {"id": 12, "name": "芡实", "image": "assets/12.jpg"}, {"id": 13, "name": "牡蛎", "image": "assets/13.jpg"}, {"id": 14, "name": "麦冬", "image": "assets/14.jpg"}, {"id": 15, "name": "灵芝", "image": "assets/15.jpg"}, {"id": 16, "name": "地黄", "image": "assets/16.jpg"}, {"id": 17, "name": "酸枣仁", "image": "assets/17.jpg"}, {"id": 18, "name": "龙眼肉", "image": "assets/18.jpg"}, {"id": 19, "name": "当归", "image": "assets/19.jpg"}, {"id": 20, "name": "黄精", "image": "assets/20.jpg"}, {"id": 21, "name": "玉竹", "image": "assets/21.jpg"}, {"id": 22, "name": "益智仁", "image": "assets/22.jpg"}, {"id": 23, "name": "桑椹", "image": "assets/23.jpg"}, {"id": 24, "name": "百合", "image": "assets/24.jpg"}, {"id": 25, "name": "天麻", "image": "assets/25.jpg"}, {"id": 26, "name": "西洋参", "image": "assets/26.jpg"}, {"id": 27, "name": "党参", "image": "assets/27.jpg"}, {"id": 28, "name": "白扁豆", "image": "assets/28.jpg"}, {"id": 29, "name": "甘草", "image": "assets/29.jpg"}, {"id": 30, "name": "黄芪", "image": "assets/30.jpg"}];</script>
+<script>window.VOICE_MANIFEST = {"很久以前，天地之间有一片名为「神农大陆」的土地。山川灵秀，百草繁茂，人们依靠草木之灵治病救人。": "audio/406a2253ea7ca793.mp3", "然而，沉睡千年的蚀药之主冲破封印，黑色瘴气席卷药田。百草失色，灵兽成魔，连记载天下药性的《神农本草经》也被阴影吞没。": "audio/0577b2551ef1fd60.mp3", "药能救人，也能诱人贪恋生死。把百草都交给我，世间便再无病痛，也再无离别。": "audio/dacd881cebe69941.mp3", "它说终结疾病，却让世人忘了如何敬畏生命。勇者啊，循着药香而来吧。": "audio/cc5788342fcef8bf.mp3", "你要走过药王谷、百草森林、千年雪岭、赤焰丹遗迹与魔王城。每一次辨药，都是在找回本草的光芒。": "audio/3529ea378e89ffce.mp3", "以百草为剑，以仁心为盾。勇者的试炼，从选择自己的道路开始。": "audio/d2dfc19b875c0259.mp3", "我叫林砚。师父说，剑可以斩瘴妖，却不能替人尝药。": "audio/43f027c9d31d44cf.mp3", "那就让我把这一剑练得更快——快到能在药香熄灭前，斩开所有黑暗。": "audio/98be098a6d586899.mp3", "我叫苏芷。别人练剑时，我在记每一味药材的样子和名字。": "audio/207d21adaed635ee.mp3", "只要还有一株药草活着，我就不会让同伴倒在瘴气里。": "audio/02a47e4e3af267a3.mp3", "我叫陆玄，白天抄方，夜里画符。经络有循行，天地有秩序，瘴气也一定有可破的破绽。": "audio/9d8943f575e0ff0e.mp3", "若雷符能让魔物露出药核，我便替大家劈开那条路。": "audio/dd712d6e0757e4d5.mp3", "我叫石磐，曾是药王谷的守山人。": "audio/ba8b8fa2df727de7.mp3", "我不懂太多漂亮话。我只知道，只要我还站着，就没人能越过我伤害身后的人。": "audio/bb5034ee6fce0244.mp3", "药王谷的山门半掩，曾经清甜的药香被腐苦的黑雾取代。": "audio/c36d2e34f2ed5e73.mp3", "瘴妖以错误的药性为食。它会在你攻击时扰乱药名，也会在反扑时考验你的辨药之心。": "audio/46a9e947bfeda045.mp3", "记住：认出药名，攻击才会命中；防御时认出药名，才能挡下它的瘴气。": "audio/7c045622ab18d111.mp3", "甘苦不分，寒热不辨……你们人类，也配使用百草之力？": "audio/83c6b638fadde9af.mp3", "瘴妖散去，第一株山药从泥中重新探出嫩芽。": "audio/d33be799d49fd10d.mp3", "很好。它的瘴气虽弱，却只是开始。选择一份本草赐福，再前往百草森林吧。": "audio/a9f4c3ac35b398a4.mp3", "森林里的药田被枯叶覆盖，藤蔓像失去脉搏的血管，缠在古老木傀身上。": "audio/d41bc0d856d66637.mp3", "它不是天生的魔物……这些纹路，是守护药圃的木傀。它还在保护药草，只是被瘴气扭曲了。": "audio/77b59d9fd04e99db.mp3", "净化它，而非单纯摧毁。辨出它体内残存的药材，让旧守护者安息。": "audio/f327b59a652f63a2.mp3", "药……田……不许……夺走……": "audio/cfcae6e455537858.mp3", "枯藤松开，一枚带着微光的芡实落入勇者掌心。木傀低头，像终于结束了漫长的值守。": "audio/d24cc29a6faf17af.mp3", "它到最后都在守着这里。我们会让药田重新发芽的。": "audio/089c3fa41f0cbccb.mp3", "风雪吞没山道，冰层中封着麦冬、石斛与许多来不及采收的药材。": "audio/6e92eeda14fd1048.mp3", "寒髓冰魈会用风雪遮住药名。越看不清，越要稳住呼吸，认出眼前的药材。": "audio/4535f71ae8477818.mp3", "越冷，越要稳住呼吸。": "audio/820d76d9a4216ef8.mp3", "温暖会消失，药香会冻结。留下吧，和这些草叶一起成为永恒的冰雕。": "audio/725b6efdbbdb2f2b.mp3", "冰魈碎裂成满山雪光，被封住的药草在阳光下轻轻摇晃。": "audio/7455c35d2171588e.mp3", "雪岭的药灵回来了。但赤焰丹遗迹的火，已经烧到了天际。": "audio/ce53ff8addc10710.mp3", "废弃丹炉一座座裂开，火光照亮刻满药方的石壁。": "audio/1ceda1173f5a906a.mp3", "这里的丹火失控，是因为有人急着把所有药材炼成“不死之药”。": "audio/9a94f5731c31f325.mp3", "药能疗疾，却不能替代生死循环。击败炎魔，也守住自己的仁心。": "audio/0c31cbc42b70fb93.mp3", "火候、配伍、归经……全都无关紧要！只要力量，只要不灭的炉火！": "audio/32d60760205aadcc.mp3", "最后一座丹炉缓缓熄灭，火焰中飘出甘草温和的甜香。": "audio/a1f555e55aa818bf.mp3", "前面就是魔王城。这一次，我站最前面。": "audio/b5f5989f5ce0209f.mp3", "魔王城上空悬着破碎的《神农本草经》，黑色药页像乌鸦一样盘旋。": "audio/7f56a0e6ae9dd25c.mp3", "你一路辨药、救人、变强。可你终会明白，疾病与离别永远无法被完全消灭。": "audio/79d43b0e30c34c88.mp3", "勇者，它曾是司掌药籍的仙官。它的错误不是不懂药，而是太害怕失去。": "audio/1f8fd13e7cc99840.mp3", "我不能让所有人永生，但我能让此刻的药香传下去。": "audio/d6d04b07fbf2dcbf.mp3", "那就用你的答案，接下这最后一剂“乱世之药”！": "audio/95665ee87e9b2ba3.mp3", "原来如此……本草的力量，从不是独占，而是在人与人之间传递。": "audio/ff5fd5d2edd2b17c.mp3", "魔王化作金色药尘。破碎的药典重新合拢，神农大陆的药田在同一夜抽出新芽。": "audio/ff0b503a6f439595.mp3", "瘴气退去，河流重新清澈。孩子们在药田边听药师讲起每一株草的名字。": "audio/e8a4bbc3cd5df139.mp3", "你没有成为独占百草的神，却成了真正的勇者。因为你懂得：用药的人，首先要有一颗爱人的心。": "audio/fbbaf7782a2b1962.mp3", "《本草勇者传：药王的试炼》——第一卷终。": "audio/15385cb7a9b67751.mp3", "以百草为剑，以仁心为盾。愿你在现实中也能保持好奇、敬畏与温柔。": "audio/ec9f56d61c2a1b4e.mp3", "林砚把剑上的药香擦净，回到药王谷。此后他教弟子的第一招，不是斩击，而是辨认眼前的草药。": "audio/57f7809459da86ab.mp3", "苏芷在重建的药田里种下第一株幼苗。她知道，只要还有人愿意尝药、记药、传药，春天就不会真正消失。": "audio/cdc2d8c959f43ebf.mp3", "陆玄将最后一道雷符封入医书夹层。符纸会旧，但那些被认真记下的药名与模样，仍会在每一次救治中发光。": "audio/e4ca507227142b29.mp3", "石磐重新坐回药圃门前。山风掠过，他像过去一样沉默，却比任何时候都更像一座让人安心的山。": "audio/ac0ea23d20d96e75.mp3"};</script>
 <script>// 药材基础知识（用于攻防辨药；功效为常见教材表述，不构成诊疗建议）
 const HERB_DETAILS = {
   1:{name:'山药',nature:'甘，平',meridian:'脾、肺、肾经',effect:'补脾养胃，生津益肺，补肾涩精',short:'补脾养胃、生津益肺'},
@@ -319,9 +338,33 @@ const UPGRADES = [
   {id:'power',icon:'⚔️',name:'锋芒淬药',desc:'攻击伤害提高20%。'},
   {id:'vitality',icon:'❤️',name:'固本培元',desc:'生命上限提高28，并恢复全部生命。'},
   {id:'crit',icon:'🔥',name:'烈性药气',desc:'暴击率提高12%，暴击造成175%伤害。'},
-  {id:'energy',icon:'🔷',name:'灵脉通畅',desc:'每次成功辨药获得的技能能量提高30%。'},
+  {id:'energy',icon:'🔷',name:'灵脉通畅',desc:'每次成功认药获得的技能能量提高30%。'},
   {id:'guard',icon:'🛡️',name:'卫气护体',desc:'防御成功时减伤效果额外提高12%。'},
   {id:'potion',icon:'🧪',name:'随身药囊',desc:'获得2瓶救命汤药，汤药可恢复45%生命。'}
+];
+
+const ACHIEVEMENTS = [
+  {id:'first_attack',icon:'🌱',name:'第一缕药香',desc:'第一次攻击认药成功。',target:1,metric:'attackCorrect'},
+  {id:'correct_20',icon:'📖',name:'识药新手',desc:'累计20次认药成功。',target:20,metric:'totalCorrect'},
+  {id:'correct_80',icon:'🎓',name:'本草学徒',desc:'累计80次认药成功。',target:80,metric:'totalCorrect'},
+  {id:'codex_10',icon:'🍃',name:'小有所识',desc:'解锁10味药材图鉴。',target:10,metric:'codex'},
+  {id:'codex_20',icon:'🌿',name:'百草入门',desc:'解锁20味药材图鉴。',target:20,metric:'codex'},
+  {id:'codex_all',icon:'📚',name:'本草大成',desc:'解锁全部30味药材。',target:30,metric:'codex'},
+  {id:'first_guard',icon:'🛡️',name:'第一次守住',desc:'第一次防御认药成功。',target:1,metric:'defenseCorrect'},
+  {id:'guard_15',icon:'🪨',name:'不动如山',desc:'累计15次防御成功。',target:15,metric:'defenseCorrect'},
+  {id:'streak_5',icon:'🔥',name:'连续辨真',desc:'连续5次认药成功。',target:5,metric:'bestStreak'},
+  {id:'skill_first',icon:'✨',name:'绝技初醒',desc:'第一次成功释放职业技能。',target:1,metric:'skills'},
+  {id:'skill_12',icon:'💫',name:'技能纯熟',desc:'累计成功释放12次技能。',target:12,metric:'skills'},
+  {id:'potion_first',icon:'🧪',name:'药囊救命',desc:'第一次使用救命汤药。',target:1,metric:'potions'},
+  {id:'upgrade_3',icon:'🎁',name:'本草赐福',desc:'累计选择3次强化。',target:3,metric:'upgrades'},
+  {id:'upgrade_10',icon:'🌟',name:'赐福加身',desc:'累计选择10次强化。',target:10,metric:'upgrades'},
+  {id:'boss_1',icon:'👾',name:'净化药王谷',desc:'击败蚀药瘴妖。',target:1,metric:'boss1'},
+  {id:'boss_2',icon:'🗿',name:'百草归春',desc:'净化枯叶药傀。',target:1,metric:'boss2'},
+  {id:'boss_3',icon:'❄️',name:'雪岭破冰',desc:'击败寒髓冰魈。',target:1,metric:'boss3'},
+  {id:'boss_4',icon:'🔥',name:'丹火熄灭',desc:'击败丹炉炎魔。',target:1,metric:'boss4'},
+  {id:'boss_5',icon:'👑',name:'药王的试炼',desc:'净化蚀药之主，完成主线。',target:1,metric:'boss5'},
+  {id:'retry',icon:'🔄',name:'屡败屡战',desc:'战败后重新挑战BOSS。',target:1,metric:'retries'},
+  {id:'ending',icon:'🌅',name:'百草重生',desc:'观看完整结局。',target:1,metric:'endings'}
 ];
 </script>
 <script>// 剧情采用顺序场景：bg 为背景，who 为空时是旁白，side 控制人物站位
@@ -456,7 +499,14 @@ const pick = arr=>arr[Math.floor(Math.random()*arr.length)];
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 
+const DEFAULT_STATS = {
+  attackCorrect:0, defenseCorrect:0, totalCorrect:0, wrong:0, streak:0, bestStreak:0,
+  skills:0, potions:0, upgrades:0, retries:0, endings:0,
+  boss1:0,boss2:0,boss3:0,boss4:0,boss5:0
+};
 let save = loadSave();
+save.stats = Object.assign({}, DEFAULT_STATS, save.stats||{});
+save.achievements = save.achievements||{};
 let run = null;
 let battle = null;
 let story = null;
@@ -467,6 +517,53 @@ function loadSave(){
   catch(e){return {hero:null,maxStage:0,completed:false,codex:{},muted:false,voice:true};}
 }
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
+
+/* ---------- 成就 ---------- */
+const achievementQueue=[];
+let achievementShowing=false;
+function achievementMetric(a){
+  if(a.metric==='codex')return Object.keys(save.codex||{}).length;
+  return save.stats?.[a.metric]||0;
+}
+function checkAchievements(){
+  if(!save.stats||!ACHIEVEMENTS)return;
+  let changed=false;
+  for(const a of ACHIEVEMENTS){
+    if(!save.achievements[a.id]&&achievementMetric(a)>=a.target){
+      save.achievements[a.id]=Date.now();changed=true;achievementQueue.push(a);
+    }
+  }
+  if(changed){persist();showNextAchievement();}
+}
+function showNextAchievement(){
+  if(achievementShowing||!achievementQueue.length)return;
+  achievementShowing=true;
+  const a=achievementQueue.shift();
+  let box=document.getElementById('achToastLayer');
+  if(!box||!box.isConnected){box=document.createElement('div');box.id='achToastLayer';box.className='ach-toast-layer';app.appendChild(box);}
+  const el=document.createElement('div');
+  el.className='ach-toast pixel-border';
+  el.innerHTML=`<div class="ach-icon">${a.icon}</div><div><small>成就解锁</small><b>${a.name}</b><span>${a.desc}</span></div>`;
+  box.appendChild(el);
+  AudioEngine.sfx('victory');
+  setTimeout(()=>{el.classList.add('hide');setTimeout(()=>{el.remove();achievementShowing=false;showNextAchievement();},350);},3200);
+}
+function renderAchievements(){
+  const count=Object.keys(save.achievements).length;
+  const cards=ACHIEVEMENTS.map(a=>{
+    const got=!!save.achievements[a.id];
+    const cur=Math.min(achievementMetric(a),a.target);
+    return `<div class="ach-card ${got?'got':'locked'}">
+      <div class="ach-icon">${got?a.icon:'🔒'}</div>
+      <b>${a.name}</b><small>${a.desc}</small>
+      <div class="ach-progress"><i style="width:${cur/a.target*100}%"></i></div>
+      <span>${got?'已解锁':`${cur}/${a.target}`}</span>
+    </div>`;
+  }).join('');
+  openModal(`<h2>勇者成就 ${count}/${ACHIEVEMENTS.length}</h2>
+    <div class="ach-grid">${cards}</div>
+    <div class="center-actions" style="margin-top:14px"><button class="btn gold" data-action="close-modal">返回</button></div>`);
+}
 
 const HERBS = (window.HERB_IMAGES||[]).map(h=>Object.assign({},h,HERB_DETAILS[h.id]||{}));
 
@@ -510,10 +607,24 @@ const AudioEngine = {
   stopMusic(){if(this.timer)clearInterval(this.timer);this.timer=null;}
 };
 const Voice = {
+  audio:null,
   speak(text){
-    if(!save.voice||!('speechSynthesis' in window))return;
+    if(!save.voice)return;
+    this.stop();
+    const file=window.VOICE_MANIFEST?.[text];
+    if(file){
+      try{
+        this.audio=new Audio(file);
+        this.audio.preload='auto';
+        this.audio.play().catch(()=>this.systemSpeak(text));
+        return;
+      }catch(e){}
+    }
+    this.systemSpeak(text);
+  },
+  systemSpeak(text){
+    if(!('speechSynthesis' in window))return;
     try{
-      speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(text.replace(/[「」]/g,''));
       u.lang='zh-CN';u.rate=1.04;u.pitch=1.05;
       const vs=speechSynthesis.getVoices().filter(v=>/zh|Chinese|Mandarin/i.test(v.lang+v.name));
@@ -521,7 +632,10 @@ const Voice = {
       speechSynthesis.speak(u);
     }catch(e){}
   },
-  stop(){if('speechSynthesis' in window)speechSynthesis.cancel();}
+  stop(){
+    if(this.audio){try{this.audio.pause();this.audio.currentTime=0;}catch(e){}this.audio=null;}
+    if('speechSynthesis' in window)speechSynthesis.cancel();
+  }
 };
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
 
@@ -618,10 +732,11 @@ function renderTitle(){
       <div class="title-actions">
         <button class="btn gold" data-action="new-game">${save.hero?'重新选择勇者':'开始试炼'}</button>
         ${save.hero&&(save.maxStage>0||save.completed)?`<button class="btn blue" data-action="continue">${save.completed?'重温最终战':'继续第 '+(save.maxStage+1)+' 章'}</button>`:''}
+        <button class="btn ghost" data-action="achievements">成就（${Object.keys(save.achievements||{}).length}/${ACHIEVEMENTS.length}）</button>
         <button class="btn ghost" data-action="codex">本草图鉴（${Object.keys(save.codex).length}/${HERBS.length}）</button>
       </div>
     </div>
-    <div class="title-foot">建议横屏游玩 · 认药成功才能攻击/防御 · 进度自动保存在本机</div>
+    <div class="title-foot">建议横屏游玩 · 认对药名才能攻击/防御 · 配音由开源 Piper 语音模型生成</div>
   </section>`;
 }
 
@@ -819,11 +934,13 @@ function renderQuestion(q){
   updateHUD();
 }
 function nextPlayerQuestion(){
+  if(!battle)return;
   battle.phase='player';battle.pendingSkill=null;
   setLog('你的回合：认对药名即可攻击！');
   renderQuestion(makeQuestion('attack'));
 }
 function nextEnemyQuestion(){
+  if(!battle)return;
   battle.phase='enemy';
   setLog('对方回合：认对药名即可防御！');
   renderQuestion(makeQuestion('defense'));
@@ -837,12 +954,23 @@ function floatText(selector,text,kind=''){
   stage.appendChild(el);setTimeout(()=>el.remove(),1000);
 }
 function animate(selector,cls){const el=$(selector);if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);}
+function recordAnswer(correct,phase){
+  const st=save.stats;
+  if(correct){
+    st.totalCorrect++;st.streak++;st.bestStreak=Math.max(st.bestStreak,st.streak);
+    if(phase==='attack')st.attackCorrect++;else st.defenseCorrect++;
+  }else{
+    st.wrong++;st.streak=0;
+  }
+  checkAchievements();
+}
 function answer(i){
   if(!battle||battle.busy)return;
   const q=battle.question;if(!q)return;battle.busy=true;
   const correct=q.options[i].correct;
   $$('#options .opt').forEach((btn,idx)=>{btn.disabled=true;if(q.options[idx].correct)btn.classList.add('correct');else if(idx===i)btn.classList.add('wrong');});
   if(correct)AudioEngine.sfx('correct');else AudioEngine.sfx('wrong');
+  recordAnswer(correct,q.phase);
   if(q.phase==='attack'){
     if(correct){
       run.energy=clamp(run.energy+26*run.energyGain,0,100);
@@ -861,6 +989,7 @@ function answer(i){
           dmg=0;battle.shield+=34;battle.guardTurns=2;floatText('#heroFighter','药盾+34','block');label=HEROES.shield.skill.name;
         }
         run.energy=Math.max(0,run.energy-HEROES[save.hero].skill.cost);
+        save.stats.skills++;checkAchievements();
       }else{
         let crit=Math.random()<run.crit;
         if(run.empowered){crit=true;run.empowered=false;}
@@ -917,14 +1046,17 @@ function useSkill(){
 function usePotion(){
   if(!battle||battle.phase!=='player'||battle.busy||run.potions<=0)return;
   run.potions--;const heal=Math.round(run.maxHp*.45);run.hp=clamp(run.hp+heal,0,run.maxHp);
+  save.stats.potions++;checkAchievements();
   AudioEngine.sfx('heal');floatText('#heroFighter',`+${heal}`,'heal');setLog('喝下汤药，恢复生命。敌方回合开始！');updateHUD();
   battle.busy=true;setTimeout(nextEnemyQuestion,850);
 }
 function victory(){
+  if(!battle)return;
   AudioEngine.sfx('victory');AudioEngine.stopMusic();
   animate('#enemyFighter','dead');
   const i=battle.index;
-  save.maxStage=Math.max(save.maxStage,i+1);if(i===4)save.completed=true;persist();
+  save.maxStage=Math.max(save.maxStage,i+1);if(i===4)save.completed=true;
+  save.stats[`boss${i+1}`]=1;checkAchievements();persist();
   setTimeout(()=>{
     playScenes(CHAPTERS[i].after.map(s=>Object.assign({bg:CHAPTERS[i].bg},s)),()=>{
       if(i<4)showUpgrade();else playEnding();
@@ -932,6 +1064,7 @@ function victory(){
   },900);
 }
 function defeat(){
+  if(!battle)return;
   AudioEngine.sfx('defeat');AudioEngine.stopMusic();animate('#heroFighter','dead');
   setTimeout(()=>{
     openModal(`<h2>勇者倒下了</h2><p>辨错的药性化作瘴气，但药王的试炼不会因此结束。重新稳住呼吸，再辨一次。</p>
@@ -942,7 +1075,8 @@ function defeat(){
   },900);
 }
 function retryBattle(){
-  closeModal();run.hp=run.maxHp;run.energy=Math.max(run.energy,35);battle=null;startBattle(run.stage);
+  closeModal();run.hp=run.maxHp;run.energy=Math.max(run.energy,35);battle=null;
+  save.stats.retries++;checkAchievements();persist();startBattle(run.stage);
 }
 function showUpgrade(){
   const choices=shuffle(UPGRADES).slice(0,3);
@@ -962,13 +1096,13 @@ function chooseUpgrade(id){
   if(id==='energy')run.energyGain+=.3;
   if(id==='guard')run.guardBonus+=.12;
   if(id==='potion')run.potions+=2;
-  run.upgrades.push(id);closeModal();
+  run.upgrades.push(id);save.stats.upgrades++;checkAchievements();persist();closeModal();
   if(run.stage<CHAPTERS.length-1)startStage(run.stage+1);else playEnding();
 }
 function playEnding(){
   const scenes=[...ENDING];
   const he=HERO_ENDING[save.hero];if(he)scenes.splice(2,0,{bg:'valley',...he});
-  playScenes(scenes,()=>{save.completed=true;persist();renderTitle();});
+  playScenes(scenes,()=>{save.completed=true;save.stats.endings++;checkAchievements();persist();renderTitle();});
 }
 
 /* ---------- 图鉴 ---------- */
@@ -985,7 +1119,7 @@ function renderCodex(){
     <div class="codex-grid">${items}</div>
     <div class="center-actions" style="margin-top:14px"><button class="btn gold" data-action="close-modal">返回</button></div>`);
 }
-function unlock(id){if(!save.codex[id]){save.codex[id]=true;persist();}}
+function unlock(id){if(!save.codex[id]){save.codex[id]=true;checkAchievements();persist();}}
 function zoomHerb(id){
   const h=HERBS.find(x=>x.id===(id||battle?.question?.herbId));if(!h)return;
   const layer=document.createElement('div');layer.className='img-viewer';
@@ -1015,6 +1149,7 @@ app.addEventListener('click',e=>{
       break;
     case 'title': Voice.stop();battle=null;story=null;renderTitle();break;
     case 'codex': renderCodex();break;
+    case 'achievements': renderAchievements();break;
     case 'close-modal': closeModal();break;
     case 'story-next': nextStory();break;
     case 'story-skip': finishStory();break;
@@ -1044,6 +1179,7 @@ rotate.innerHTML=`<div class="rotate-icon">📱</div><b>请横屏游玩</b><span
 document.body.appendChild(rotate);
 
 renderTitle();
+setTimeout(checkAchievements, 500);
 </script>
 </body>
 </html>
