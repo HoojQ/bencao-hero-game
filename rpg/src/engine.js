@@ -10,20 +10,29 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 
 const DEFAULT_STATS = {
   attackCorrect:0, defenseCorrect:0, totalCorrect:0, wrong:0, streak:0, bestStreak:0,
-  skills:0, potions:0, upgrades:0, permUpgrades:0, retries:0, endings:0, mobs:0, elites:0, phases:0,
+  skills:0, potions:0, upgrades:0, permUpgrades:0, companions:0, ngClears:0, retries:0, endings:0, mobs:0, elites:0, phases:0,
   boss1:0,boss2:0,boss3:0,boss4:0,boss5:0
 };
 let save = loadSave();
 save.stats = Object.assign({}, DEFAULT_STATS, save.stats||{});
 save.achievements = save.achievements||{};
 save.perm = Object.assign({}, ...PERM_UPGRADES.map(u=>({[u.id]:0})), save.perm||{});
+save.companions = save.companions||{};
+save.ng = Math.max(0, Math.round(save.ng||0));
 save.essence = Math.max(0, Math.round(save.essence||0));
+if(!save.storyCompanionHandled && save.hero && save.stats.boss1){
+  const migrated=unlockStoryCompanion(true);
+  if(migrated)save.storyCompanionId=migrated;
+  save.storyCompanionHandled=true;
+  persist();
+}
 let run = null;
 let battle = null;
 let story = null;
 let modalCloseCallback = null;
 let permReturn = null;
 let lastMobReward = null;
+let companionContinueCb = null;
 
 function loadSave(){
   try{return Object.assign({hero:null,maxStage:0,completed:false,codex:{},muted:false,voice:true},JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}
@@ -306,6 +315,8 @@ function toastLog(msg){const el=$('#battleLog');if(el)el.textContent=msg;}
 
 function renderTitle(){
   Voice.stop();AudioEngine.startMusic('title');
+  const continueLabel=save.maxStage>=5?'重温最终战':(save.maxStage===0&&save.ng>0?`继续第 ${save.ng+1} 周目`:`继续第 ${save.maxStage+1} 章`);
+  const showContinue=!!save.hero&&(save.maxStage>0||save.completed||save.ng>0);
   app.innerHTML=`
   <section class="screen active bg bg-title" id="titleScreen">
     <div class="bg-layer"></div>
@@ -313,13 +324,15 @@ function renderTitle(){
     <div class="title-heroes">${Object.keys(HEROES).map(k=>`<div class="sprite float hero-sprite" style="width:clamp(58px,9vw,104px);height:clamp(58px,9vw,104px)">${heroArt(k)}</div>`).join('')}</div>
     <div class="title-wrap">
       <h1 class="game-logo">本草勇者传</h1>
-      <div class="game-sub">药王的试炼 · 横版回合制RPG</div>
+      <div class="game-sub">药王的试炼 · 横版回合制RPG${save.ng>0?` · 第${save.ng+1}周目`:''}</div>
       <div class="title-actions">
-        <button class="btn gold" data-action="new-game">${save.hero?'重新选择勇者':'开始试炼'}</button>
-        ${save.hero&&(save.maxStage>0||save.completed)?`<button class="btn blue" data-action="continue">${save.completed?'重温最终战':'继续第 '+(save.maxStage+1)+' 章'}</button>`:''}
-        <button class="btn ghost perm-title-btn" data-action="open-perm-title">🌳 药灵修炼 · ${save.essence}</button>
-        <button class="btn ghost" data-action="achievements">成就（${Object.keys(save.achievements||{}).length}/${ACHIEVEMENTS.length}）</button>
-        <button class="btn ghost" data-action="codex">本草图鉴（${Object.keys(save.codex).length}/${HERBS.length}）</button>
+        <button class="btn gold title-primary" data-action="new-game">${save.hero?'重新选择勇者':'开始试炼'}</button>
+        ${showContinue?`<button class="btn blue title-primary" data-action="continue">${continueLabel}</button>`:''}
+        ${save.completed&&save.maxStage>=5?`<button class="btn red title-primary" data-action="ng-plus">进入第 ${save.ng+2} 周目（BOSS强化）</button>`:''}
+        <button class="btn ghost perm-title-btn" data-action="open-perm-title">🌳 修炼 · ${save.essence}</button>
+        <button class="btn ghost companion-title-btn" data-action="companions">🤝 伙伴${unlockedCompanionIds().length?` ${unlockedCompanionIds().length}`:''}</button>
+        <button class="btn ghost" data-action="achievements">成就 ${Object.keys(save.achievements||{}).length}/${ACHIEVEMENTS.length}</button>
+        <button class="btn ghost" data-action="codex">图鉴 ${Object.keys(save.codex).length}/${HERBS.length}</button>
       </div>
     </div>
     <div class="title-foot">建议横屏游玩 · 小怪/精英/多阶段BOSS · 开源像素素材与音乐 · Piper剧情配音</div>
@@ -471,6 +484,99 @@ function buyPerm(id){
   AudioEngine.sfx('heal');checkAchievements();persist();syncPermToRun();renderPerma(permReturn);
 }
 
+/* ---------- 同行伙伴 ---------- */
+function companionIds(){return COMPANION_ORDER.filter(id=>id!==save.hero);}
+function unlockedCompanionIds(){return companionIds().filter(id=>save.companions[id]);}
+function companionCost(id){
+  if(save.companions[id])return 0;
+  const paidCount=companionIds().filter(x=>save.companions[x]&&x!==save.storyCompanionId).length;
+  return 260+paidCount*160;
+}
+function unlockCompanion(id,source='buy',check=true){
+  if(id===save.hero||save.companions[id])return false;
+  save.companions[id]=true;save.stats.companions++;
+  if(source==='story')save.storyCompanionId=id;
+  if(check)checkAchievements();
+  persist();return true;
+}
+function unlockStoryCompanion(silent=false){
+  if(save.storyCompanionHandled)return null;
+  const id=companionIds().find(x=>!save.companions[x]);
+  if(id)unlockCompanion(id,'story',!silent);
+  save.storyCompanionHandled=true;persist();return id;
+}
+function renderCompanions(mode='title'){
+  const inBattle=mode==='battle'&&battle;
+  const cards=companionIds().map(id=>{
+    const h=HEROES[id],a=COMPANION_ASSIST[id],got=!!save.companions[id];
+    const cd=battle?.companionCd?.[id]||0;
+    let action='';
+    if(got){
+      if(inBattle){
+        const disabled=battle.phase!=='player'||battle.busy||cd>0;
+        action=`<button class="btn small ${cd?'':'blue'}" data-action="companion-skill" data-id="${id}" ${disabled?'disabled':''}>${cd>0?`冷却 ${cd}`:'支援'}</button>`;
+      }else{
+        action='<span class="companion-joined">已同行</span>';
+      }
+    }else{
+      const cost=companionCost(id);
+      action=`<button class="btn small gold" data-action="companion-recruit" data-id="${id}" data-mode="${mode}" ${save.essence>=cost?'':'disabled'}>${cost} 药灵招募</button>`;
+    }
+    return `<div class="companion-card ${got?'got':''}">
+      <div class="companion-head"><span class="companion-avatar">${h.name[0]}</span><div><b>${h.name}</b><small>${h.role}</small></div></div>
+      <p>${a.desc}</p>
+      ${!got?'<small class="companion-hint">第一章后可剧情入队，也可立即用药灵招募。</small>':''}
+      <div class="companion-foot"><span>${got?'技能已解锁':`药灵 ${save.essence}`}</span>${action}</div>
+    </div>`;
+  }).join('');
+  openModal(`<div class="upgrade-kicker" style="text-align:center;color:#7a4d18;font-weight:900">未选择的三位勇者会成为伙伴</div>
+    <h2>同行伙伴</h2>
+    <div class="companion-grid">${cards}</div>
+    <div class="center-actions" style="margin-top:12px">
+      ${inBattle?'<button class="btn gold" data-action="close-modal">返回战斗</button>':'<button class="btn gold" data-action="close-modal">返回</button>'}
+    </div>`);
+}
+function recruitCompanion(id,mode){
+  if(save.companions[id]||id===save.hero)return;
+  const cost=companionCost(id);
+  if(save.essence<cost)return;
+  save.essence-=cost;unlockCompanion(id,'buy');AudioEngine.sfx('skill');
+  renderCompanions(mode);
+}
+function useCompanionSkill(id){
+  if(!battle||battle.phase!=='player'||battle.busy||!save.companions[id])return;
+  if((battle.companionCd?.[id]||0)>0)return;
+  battle.pendingCompanion=id;battle.pendingSkill=null;
+  closeModal();AudioEngine.sfx('select');
+  setLog(`${HEROES[id].name}准备支援：答对攻击药名即可发动「${COMPANION_ASSIST[id].name}」！`);
+  $('#feedback').textContent=COMPANION_ASSIST[id].desc;
+  updateHUD();
+}
+
+/* ---------- 多周目 ---------- */
+function ngLevel(){return save.ng||0;}
+function ngCombatMult(kind){
+  const ng=ngLevel();
+  if(kind==='boss')return {hp:1+ng*.45,atk:1+ng*.16};
+  if(kind==='elite')return {hp:1+ng*.22,atk:1+ng*.08};
+  return {hp:1+ng*.15,atk:1+ng*.06};
+}
+function ngEssenceMult(){return 1+ngLevel()*.25;}
+function showNewGamePlus(){
+  openModal(`<div class="upgrade-kicker" style="text-align:center;color:#9a4d22;font-weight:900">主线已完成</div>
+    <h2>开启第 ${ngLevel()+2} 周目？</h2>
+    <p style="text-align:center">药灵、永久修炼、图鉴、成就与已解锁伙伴都会继承；魔物与 BOSS 的生命、攻击和药灵奖励将随周目提高。</p>
+    <div class="center-actions">
+      <button class="btn gold" data-action="ng-plus">进入多周目</button>
+      <button class="btn ghost" data-action="title">先回标题</button>
+    </div>`);
+}
+function enterNewGamePlus(){
+  save.ng=ngLevel()+1;save.stats.ngClears++;save.maxStage=0;save.completed=true;
+  persist();checkAchievements();closeModal();
+  run=newRun();startStage(0);
+}
+
 /* ---------- 战斗 ---------- */
 function newRun(){
   const p=permBonus();
@@ -488,20 +594,21 @@ function startStage(i){
 }
 function makeEnemy(i,kind='boss',seq=0){
   const scaleHp=1+i*.08, scaleAtk=1+i*.04;
+  const ng=ngCombatMult(kind);
   if(kind==='mob'||kind==='elite'){
     const e=ENCOUNTERS[i][seq]||ENCOUNTERS[i][0];
     const elite=kind==='elite';
     return {
       kind, seq, name:e.name, type:e.type, sprite:e.sprite, attackLine:elite?'精英怪释放出猛烈的瘴气攻击！':'魔物扑来，药气浑浊！',
-      hp:Math.round(e.hp*scaleHp*(elite?1.08:1)), atk:Math.round(e.atk*scaleAtk),
-      reward:{spirit:e.spirit,potionChance:e.potionChance,potion:elite?1:0,atkBonus:e.atkBonus||0}
+      hp:Math.round(e.hp*scaleHp*(elite?1.08:1)*ng.hp), atk:Math.round(e.atk*scaleAtk*ng.atk),
+      reward:{spirit:Math.round(e.spirit*ngEssenceMult()),potionChance:e.potionChance,potion:elite?1:0,atkBonus:e.atkBonus||0}
     };
   }
   const b=BOSSES[i];
   return {
     kind:'boss', seq:-1, boss:b, name:b.name, type:b.type, sprite:b.sprite, attackLine:b.attackLine,
-    hp:Math.round(b.hp*scaleHp), atk:Math.round(b.atk*scaleAtk), phases:b.phases||[], revive:b.revive||null,
-    reward:{spirit:200+i*50,potion:1}
+    hp:Math.round(b.hp*scaleHp*ng.hp), atk:Math.round(b.atk*scaleAtk*ng.atk), phases:b.phases||[], revive:b.revive||null,
+    reward:{spirit:Math.round((200+i*50)*ngEssenceMult()),potion:1}
   };
 }
 function startEncounter(i,kind='mob',seq=0){
@@ -510,7 +617,8 @@ function startEncounter(i,kind='mob',seq=0){
   battle={index:i,kind,seq,boss:kind==='boss'?BOSSES[i]:null,enemy,
     enemyMax:enemy.hp,enemyHp:enemy.hp,baseAtk:enemy.atk,enemyAtk:enemy.atk,
     phaseIndex:0,revived:false,phaseBannerUntil:0,
-    phase:'player',question:null,busy:false,shield:0,guardTurns:0,vulnTurns:0,pendingSkill:null,
+    phase:'player',question:null,busy:false,shield:0,guardTurns:0,vulnTurns:0,pendingSkill:null,pendingCompanion:null,
+    companionCd:{},
     log:kind==='boss'?'BOSS战：辨出药名，发动攻击！':kind==='elite'?'精英战：稳住辨药节奏！':'遭遇魔物！辨出药名发动攻击！'};
   AudioEngine.startMusic(kind==='boss'?'boss':kind==='elite'?'elite':'mob');
   renderBattleShell();
@@ -583,7 +691,7 @@ function updateHUD(){
   $('#enemyHpText').textContent=`${Math.max(0,Math.round(battle.enemyHp))}/${battle.enemyMax}`;
   $('#enemyHpBar').style.width=`${clamp(battle.enemyHp/battle.enemyMax*100,0,100)}%`;
   const place=CHAPTERS[battle.index]?.title||'';
-  $('#stageLabel').innerHTML=`${place}<br>威胁 ${'★'.repeat(battle.index+1)}<br>药灵 ${save.essence}`;
+  $('#stageLabel').innerHTML=`${place}<br>第${ngLevel()+1}周目 · 威胁 ${'★'.repeat(battle.index+1)}<br>药灵 ${save.essence}`;
   const pips=$('#phasePips');
   if(pips){
     const total=(battle.enemy.phases?.length||0)+(battle.enemy.revive?1:0);
@@ -598,8 +706,10 @@ function updateHUD(){
   if(run.empowered)buffs.push('药心强化');
   $('#buffRow').innerHTML=buffs.map(x=>`<span class="buff">${x}</span>`).join('');
   const skill=HEROES[save.hero].skill;
+  const companionCount=unlockedCompanionIds().length;
   $('#commandRow').innerHTML=`
     <button class="btn small skill-btn ${run.energy>=skill.cost?'ready':''}" data-action="skill" ${run.energy>=skill.cost?'':'disabled'}>${skill.name} ${skill.cost}</button>
+    <button class="btn small companion-btn" data-action="companion-panel">伙伴${companionCount?` ${companionCount}`:''}</button>
     <button class="btn small ghost" data-action="potion" ${run.potions>0?'':'disabled'}>汤药×${run.potions}</button>
     <button class="btn small red" data-action="retreat">撤退</button>`;
 }
@@ -626,7 +736,8 @@ function renderQuestion(q){
 }
 function nextPlayerQuestion(){
   if(!battle)return;
-  battle.phase='player';battle.pendingSkill=null;
+  battle.phase='player';battle.pendingSkill=null;battle.pendingCompanion=null;
+  Object.keys(battle.companionCd||{}).forEach(id=>{if(battle.companionCd[id]>0)battle.companionCd[id]--;});
   setLog('你的回合：认对药名即可攻击！');
   renderQuestion(makeQuestion('attack'));
 }
@@ -714,7 +825,25 @@ function answer(i){
       let dmg=Math.round(run.atk*(1+run.power*.2));
       let label='',effect='slash',isCrit=false;
       const skill=battle.pendingSkill;
-      if(skill){
+      const companionId=battle.pendingCompanion;
+      if(companionId){
+        const cfg=COMPANION_ASSIST[companionId];
+        AudioEngine.sfx('skill');
+        label=cfg.name;effect=cfg.fx;
+        battle.companionCd[companionId]=cfg.cd;
+        if(cfg.mult){
+          dmg=Math.round(dmg*cfg.mult);
+          if(cfg.vuln)battle.vulnTurns=Math.max(battle.vulnTurns,cfg.vuln);
+          floatText('#enemyFighter',`${HEROES[companionId].name} ${dmg}`,'crit');
+        }else if(cfg.heal){
+          dmg=0;const heal=Math.round(run.maxHp*cfg.heal);run.hp=clamp(run.hp+heal,0,run.maxHp);battle.shield+=cfg.shield;
+          floatText('#heroFighter',`+${heal}`,'heal');fxAt('#heroFighter','heal');AudioEngine.sfx('heal');
+        }else if(cfg.shield){
+          dmg=0;battle.shield+=cfg.shield;if(cfg.guard)battle.guardTurns=Math.max(battle.guardTurns,cfg.guard);
+          floatText('#heroFighter',`药盾+${cfg.shield}`,'block');fxAt('#heroFighter','shield');
+        }
+        battle.pendingCompanion=null;
+      }else if(skill){
         AudioEngine.sfx('skill');
         if(save.hero==='sword'){dmg=Math.round(dmg*2.3);run.empowered=true;label=HEROES.sword.skill.name;effect='skill-sword';}
         if(save.hero==='talisman'){dmg=Math.round(dmg*1.8);battle.vulnTurns=2;label=HEROES.talisman.skill.name;effect='skill-thunder';}
@@ -737,7 +866,7 @@ function answer(i){
         battle.enemyHp=Math.max(0,battle.enemyHp-dmg);
         animate('#enemyFighter','hit');animate('#heroFighter','attack-right');
         fxAt('#enemyFighter',isCrit?'crit':effect);
-        AudioEngine.sfx(isCrit?'crit':skill?'skill':'hit');
+        AudioEngine.sfx(isCrit?'crit':(skill||companionId)?'skill':'hit');
       }
       if(label)setLog(dmg>0?`${label}命中！造成 ${dmg} 点伤害。`:`${label}生效！`);
       else setLog(`认药正确！攻击造成 ${dmg} 点伤害。`);
@@ -844,11 +973,13 @@ function victory(){
     return;
   }
   save.maxStage=Math.max(save.maxStage,i+1);if(i===4)save.completed=true;
-  const bossEssence=addEssence(180+i*50);
+  const bossEssence=addEssence(battle.enemy.reward.spirit);
   save.stats[`boss${i+1}`]=1;checkAchievements();persist();
   setTimeout(()=>{
     playScenes(CHAPTERS[i].after.map(s=>Object.assign({bg:CHAPTERS[i].bg},s)),()=>{
-      if(i<4)showUpgrade(bossEssence);else playEnding(bossEssence);
+      if(i===0)showCompanionUnlockThen(()=>showUpgrade(bossEssence));
+      else if(i<4)showUpgrade(bossEssence);
+      else playEnding();
     });
   },900);
 }
@@ -869,6 +1000,17 @@ function retryBattle(){
   const {index,kind,seq}=battle;
   permReturn=null;closeModal();syncPermToRun();run.hp=run.maxHp;run.energy=clamp(Math.max(run.energy,35+(permBonus().energy||0)),0,100);
   save.stats.retries++;checkAchievements();persist();startEncounter(index,kind,seq);
+}
+function showCompanionUnlockThen(cb){
+  const id=unlockStoryCompanion();
+  if(!id){cb&&cb();return;}
+  const h=HEROES[id];
+  companionContinueCb=cb||null;
+  openModal(`<div class="upgrade-kicker" style="text-align:center;color:#347a42;font-weight:900">新伙伴加入</div>
+    <h2>${h.name} · ${h.role}</h2>
+    <p style="text-align:center">${h.bg}</p>
+    <div class="companion-unlock-skill"><b>${COMPANION_ASSIST[id].name}</b><span>${COMPANION_ASSIST[id].desc}</span></div>
+    <div class="center-actions"><button class="btn gold" data-action="companion-story-continue">并肩继续</button></div>`);
 }
 function showUpgrade(bossEssence=0){
   const choices=shuffle(UPGRADES).slice(0,3);
@@ -896,7 +1038,10 @@ function chooseUpgrade(id){
 function playEnding(){
   const scenes=[...ENDING];
   const he=HERO_ENDING[save.hero];if(he)scenes.splice(2,0,{bg:'valley',...he});
-  playScenes(scenes,()=>{save.completed=true;save.stats.endings++;checkAchievements();persist();renderTitle();});
+  playScenes(scenes,()=>{
+    save.completed=true;save.stats.endings++;checkAchievements();persist();renderTitle();
+    setTimeout(showNewGamePlus,350);
+  });
 }
 
 /* ---------- 图鉴 ---------- */
@@ -939,7 +1084,7 @@ app.addEventListener('click',e=>{
       break;
     case 'continue':
       if(!save.hero){renderHeroSelect();return;}
-      run=newRun(save.hero);startStage(save.completed?4:save.maxStage);
+      run=newRun(save.hero);startStage(clamp(save.maxStage||0,0,4));
       break;
     case 'title': Voice.stop();battle=null;story=null;renderTitle();break;
     case 'codex': renderCodex();break;
@@ -949,6 +1094,14 @@ app.addEventListener('click',e=>{
     case 'open-perm-defeat': renderPerma('retry');break;
     case 'buy-perm': buyPerm(el.dataset.id);break;
     case 'perm-retry': retryBattle();break;
+    case 'companions': renderCompanions('title');break;
+    case 'companion-panel': renderCompanions('battle');break;
+    case 'companion-recruit': recruitCompanion(el.dataset.id,el.dataset.mode||'title');break;
+    case 'companion-skill': useCompanionSkill(el.dataset.id);break;
+    case 'companion-story-continue': {
+      const cb=companionContinueCb;companionContinueCb=null;closeModal();cb&&cb();break;
+    }
+    case 'ng-plus': enterNewGamePlus();break;
     case 'close-modal':
       if(permReturn==='reward'&&lastMobReward){const reward=lastMobReward;permReturn=null;showMobReward(reward);}
       else {permReturn=null;closeModal();}

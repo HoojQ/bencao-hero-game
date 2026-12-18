@@ -55,6 +55,14 @@ const HEROES = {
   }
 };
 
+const COMPANION_ORDER = ['sword','herb','talisman','shield'];
+const COMPANION_ASSIST = {
+  sword:{name:'协战·破邪斩',cd:3,mult:1.65,fx:'skill-sword',desc:'造成165%攻击伤害，冷却3回合。'},
+  herb:{name:'协战·灵苗回春',cd:3,heal:.15,shield:14,fx:'heal',desc:'恢复15%最大生命并获得14点药盾，冷却3回合。'},
+  talisman:{name:'协战·五雷符',cd:3,mult:1.35,fx:'skill-thunder',vuln:1,desc:'造成135%伤害，并使敌人1回合内易伤，冷却3回合。'},
+  shield:{name:'协战·镇岳盾',cd:3,shield:24,guard:1,fx:'shield',desc:'获得24点药盾并在1回合内减伤，冷却3回合。'}
+};
+
 const BOSSES = [
   {id:1,name:'蚀药瘴妖',place:'第一章 · 药王谷',type:'miasma',sprite:{sheet:'monsters',row:6},hp:150,atk:13,
     intro:'由变质药气与黑雾凝成的妖物，盘踞在药王谷山门。',
@@ -142,6 +150,8 @@ const ACHIEVEMENTS = [
   {id:'upgrade_10',icon:'🌟',name:'赐福加身',desc:'累计选择10次强化。',target:10,metric:'upgrades'},
   {id:'perm_first',icon:'🌳',name:'药脉初通',desc:'完成第一次永久修炼。',target:1,metric:'permUpgrades'},
   {id:'perm_10',icon:'🏔️',name:'本草根基',desc:'累计完成10级永久修炼。',target:10,metric:'permUpgrades'},
+  {id:'companion_first',icon:'🤝',name:'结伴同行',desc:'解锁第一位同行伙伴。',target:1,metric:'companions'},
+  {id:'ng_first',icon:'🔁',name:'轮回药心',desc:'进入一次多周目试炼。',target:1,metric:'ngClears'},
   {id:'boss_1',icon:'👾',name:'净化药王谷',desc:'击败蚀药瘴妖。',target:1,metric:'boss1'},
   {id:'boss_2',icon:'🗿',name:'百草归春',desc:'净化枯叶药傀。',target:1,metric:'boss2'},
   {id:'boss_3',icon:'❄️',name:'雪岭破冰',desc:'击败寒髓冰魈。',target:1,metric:'boss3'},
