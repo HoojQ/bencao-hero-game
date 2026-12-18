@@ -10,16 +10,20 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 
 const DEFAULT_STATS = {
   attackCorrect:0, defenseCorrect:0, totalCorrect:0, wrong:0, streak:0, bestStreak:0,
-  skills:0, potions:0, upgrades:0, retries:0, endings:0, mobs:0, elites:0, phases:0,
+  skills:0, potions:0, upgrades:0, permUpgrades:0, retries:0, endings:0, mobs:0, elites:0, phases:0,
   boss1:0,boss2:0,boss3:0,boss4:0,boss5:0
 };
 let save = loadSave();
 save.stats = Object.assign({}, DEFAULT_STATS, save.stats||{});
 save.achievements = save.achievements||{};
+save.perm = Object.assign({}, ...PERM_UPGRADES.map(u=>({[u.id]:0})), save.perm||{});
+save.essence = Math.max(0, Math.round(save.essence||0));
 let run = null;
 let battle = null;
 let story = null;
 let modalCloseCallback = null;
+let permReturn = null;
+let lastMobReward = null;
 
 function loadSave(){
   try{return Object.assign({hero:null,maxStage:0,completed:false,codex:{},muted:false,voice:true},JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}
@@ -313,6 +317,7 @@ function renderTitle(){
       <div class="title-actions">
         <button class="btn gold" data-action="new-game">${save.hero?'重新选择勇者':'开始试炼'}</button>
         ${save.hero&&(save.maxStage>0||save.completed)?`<button class="btn blue" data-action="continue">${save.completed?'重温最终战':'继续第 '+(save.maxStage+1)+' 章'}</button>`:''}
+        <button class="btn ghost perm-title-btn" data-action="open-perm-title">🌳 药灵修炼 · ${save.essence}</button>
         <button class="btn ghost" data-action="achievements">成就（${Object.keys(save.achievements||{}).length}/${ACHIEVEMENTS.length}）</button>
         <button class="btn ghost" data-action="codex">本草图鉴（${Object.keys(save.codex).length}/${HERBS.length}）</button>
       </div>
@@ -401,11 +406,76 @@ function finishStory(){
   cb&&cb();
 }
 
+/* ---------- 永久修炼 ---------- */
+function permLevel(id){return clamp(Number(save.perm?.[id])||0,0,PERM_UPGRADES.find(u=>u.id===id)?.max||0);}
+function permCost(u,level=permLevel(u.id)){return 45+level*30;}
+function permBonus(){
+  return {
+    hp:permLevel('hp')*14,
+    atk:permLevel('atk')*3,
+    guard:permLevel('guard')*.02,
+    crit:permLevel('crit')*.025,
+    potion:permLevel('potion')*.06,
+    energy:permLevel('energy')*8
+  };
+}
+function addEssence(amount){
+  const n=Math.max(0,Math.round(amount||0));
+  save.essence+=n;
+  return n;
+}
+function syncPermToRun(){
+  if(!run)return;
+  const next=permBonus(),old=run.perm||{hp:0,atk:0,guard:0,crit:0,potion:0,energy:0};
+  const hpDelta=next.hp-(old.hp||0);
+  run.maxHp+=hpDelta;
+  run.hp=clamp(run.hp+hpDelta,1,run.maxHp);
+  run.atk+=next.atk-(old.atk||0);
+  run.crit+=next.crit-(old.crit||0);
+  run.guardBonus+=next.guard-(old.guard||0);
+  run.potionHeal=.45+next.potion;
+  run.energy=clamp(run.energy+(next.energy-(old.energy||0)),0,100);
+  run.perm=next;
+}
+function renderPerma(returnMode=null){
+  permReturn=returnMode;
+  const cards=PERM_UPGRADES.map(u=>{
+    const lv=permLevel(u.id),maxed=lv>=u.max,cost=permCost(u,lv),enough=save.essence>=cost;
+    const pips=Array.from({length:u.max},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('');
+    return `<div class="perm-card ${maxed?'maxed':''}">
+      <div class="perm-head"><span class="perm-icon">${u.icon}</span><div><b>${u.name}</b><small>${u.desc(lv)}</small></div></div>
+      <div class="perm-pips">${pips}</div>
+      <div class="perm-foot">
+        <span>Lv.${lv}/${u.max}</span>
+        ${maxed?'<button class="btn small" disabled>已满级</button>':`<button class="btn small gold" data-action="buy-perm" data-id="${u.id}" ${enough?'':'disabled'}>${cost} 药灵</button>`}
+      </div>
+    </div>`;
+  }).join('');
+  openModal(`<div class="upgrade-kicker" style="text-align:center;color:#7a4d18;font-weight:900">同一存档永久保留</div>
+    <h2>药王修炼殿</h2>
+    <div class="perm-balance">当前药灵 <b>${save.essence}</b><span>击败小怪、精英和 BOSS 可获得；重开章节也不会清空。</span></div>
+    <div class="perm-grid">${cards}</div>
+    <div class="center-actions" style="margin-top:12px">
+      ${returnMode==='retry'
+        ? '<button class="btn gold" data-action="perm-retry">修炼完成，重新挑战</button>'
+        : '<button class="btn gold" data-action="close-modal">返回</button>'}
+    </div>`);
+}
+function buyPerm(id){
+  const u=PERM_UPGRADES.find(x=>x.id===id);if(!u)return;
+  const lv=permLevel(id);
+  if(lv>=u.max)return;
+  const cost=permCost(u,lv);
+  if(save.essence<cost)return;
+  save.essence-=cost;save.perm[id]=lv+1;save.stats.permUpgrades++;
+  AudioEngine.sfx('heal');checkAchievements();persist();syncPermToRun();renderPerma(permReturn);
+}
+
 /* ---------- 战斗 ---------- */
 function newRun(){
-  const h=HEROES[save.hero];
-  run={stage:save.maxStage||0,maxHp:100,hp:100,atk:18,potions:3,energy:30,spirit:0,
-    power:0,crit:.10,energyGain:1,guardBonus:0,empowered:false,upgrades:[]};
+  const p=permBonus();
+  run={stage:save.maxStage||0,maxHp:100+p.hp,hp:100+p.hp,atk:18+p.atk,potions:3,energy:30+p.energy,spirit:0,
+    power:0,crit:.10+p.crit,energyGain:1,guardBonus:p.guard,potionHeal:.45+p.potion,empowered:false,upgrades:[],perm:p};
   return run;
 }
 function startStage(i){
@@ -513,7 +583,7 @@ function updateHUD(){
   $('#enemyHpText').textContent=`${Math.max(0,Math.round(battle.enemyHp))}/${battle.enemyMax}`;
   $('#enemyHpBar').style.width=`${clamp(battle.enemyHp/battle.enemyMax*100,0,100)}%`;
   const place=CHAPTERS[battle.index]?.title||'';
-  $('#stageLabel').innerHTML=`${place}<br>威胁 ${'★'.repeat(battle.index+1)}${run.spirit?`<br>灵力 ${run.spirit}`:''}`;
+  $('#stageLabel').innerHTML=`${place}<br>威胁 ${'★'.repeat(battle.index+1)}<br>药灵 ${save.essence}`;
   const pips=$('#phasePips');
   if(pips){
     const total=(battle.enemy.phases?.length||0)+(battle.enemy.revive?1:0);
@@ -658,7 +728,7 @@ function answer(i){
         run.energy=Math.max(0,run.energy-HEROES[save.hero].skill.cost);
         save.stats.skills++;checkAchievements();
       }else{
-        isCrit=Math.random()<run.crit;
+        isCrit=Math.random()<clamp(run.crit,0,.95);
         if(run.empowered){isCrit=true;run.empowered=false;}
         if(isCrit){dmg=Math.round(dmg*1.75);floatText('#enemyFighter',`暴击 ${dmg}`,'crit');}else floatText('#enemyFighter','-'+dmg);
       }
@@ -719,7 +789,7 @@ function useSkill(){
 }
 function usePotion(){
   if(!battle||battle.phase!=='player'||battle.busy||run.potions<=0)return;
-  run.potions--;const heal=Math.round(run.maxHp*.45);run.hp=clamp(run.hp+heal,0,run.maxHp);
+  run.potions--;const heal=Math.round(run.maxHp*(run.potionHeal||.45));run.hp=clamp(run.hp+heal,0,run.maxHp);
   save.stats.potions++;checkAchievements();
   AudioEngine.sfx('heal');floatText('#heroFighter',`+${heal}`,'heal');fxAt('#heroFighter','heal');setLog('喝下汤药，恢复生命。敌方回合开始！');updateHUD();
   battle.busy=true;setTimeout(nextEnemyQuestion,850);
@@ -728,26 +798,34 @@ function grantEncounterReward(enemy){
   const r=enemy.reward||{};
   const got={spirit:r.spirit||0,potions:r.potion||0,atk:r.atkBonus||0,randomPotion:false};
   run.spirit+=got.spirit;
+  got.essence=addEssence(got.spirit);
   if(r.potionChance&&Math.random()<r.potionChance){got.potions++;got.randomPotion=true;}
   run.potions+=got.potions;
   if(got.atk)run.atk+=got.atk;
+  persist();
   return got;
 }
 function showMobReward(got){
+  lastMobReward=got;
   const elite=battle.kind==='elite';
   openModal(`<div class="upgrade-kicker" style="text-align:center;color:${elite?'#8b3fb0':'#347a42'};font-weight:900">${elite?'精英魔物已净化':'魔物已净化'}</div>
     <h2>${elite?'精英奖励':'战斗奖励'}</h2>
     <div class="reward-grid">
-      <div><b>本草灵力</b><span>+${got.spirit}</span></div>
+      <div><b>药灵收入</b><span>+${got.essence}</span></div>
       <div><b>救命汤药</b><span>+${got.potions}</span></div>
       ${got.atk?`<div><b>攻击成长</b><span>+${got.atk}</span></div>`:''}
+      <div><b>药灵余额</b><span>${save.essence}</span></div>
     </div>
     <p style="text-align:center">${elite?'精英掉落已收入药囊，前方就是本章BOSS。':'短暂休整后继续深入，精英魔物与BOSS就在前方。'}</p>
-    <div class="center-actions"><button class="btn gold" data-action="next-encounter">继续前进</button></div>`);
+    <div class="center-actions">
+      <button class="btn ghost" data-action="open-perm-reward">药灵修炼</button>
+      <button class="btn gold" data-action="next-encounter">继续前进</button>
+    </div>`);
 }
 function advanceAfterReward(){
   if(!battle)return;
   const i=battle.index,kind=battle.kind;
+  lastMobReward=null;permReturn=null;
   closeModal();battle=null;
   if(kind==='mob')startEncounter(i,'elite',1);
   else startEncounter(i,'boss',-1);
@@ -766,10 +844,11 @@ function victory(){
     return;
   }
   save.maxStage=Math.max(save.maxStage,i+1);if(i===4)save.completed=true;
+  const bossEssence=addEssence(180+i*50);
   save.stats[`boss${i+1}`]=1;checkAchievements();persist();
   setTimeout(()=>{
     playScenes(CHAPTERS[i].after.map(s=>Object.assign({bg:CHAPTERS[i].bg},s)),()=>{
-      if(i<4)showUpgrade();else playEnding();
+      if(i<4)showUpgrade(bossEssence);else playEnding(bossEssence);
     });
   },900);
 }
@@ -780,6 +859,7 @@ function defeat(){
     openModal(`<h2>勇者倒下了</h2><p>辨错的药名让瘴气有机可乘，但药王的试炼不会因此结束。重新稳住呼吸，再辨一次。</p>
       <div class="center-actions">
         <button class="btn gold" data-action="retry">重新挑战</button>
+        <button class="btn blue" data-action="open-perm-defeat">药灵修炼</button>
         <button class="btn ghost" data-action="title">返回标题</button>
       </div>`);
   },900);
@@ -787,13 +867,15 @@ function defeat(){
 function retryBattle(){
   if(!battle)return;
   const {index,kind,seq}=battle;
-  closeModal();run.hp=run.maxHp;run.energy=Math.max(run.energy,35);
+  permReturn=null;closeModal();syncPermToRun();run.hp=run.maxHp;run.energy=clamp(Math.max(run.energy,35+(permBonus().energy||0)),0,100);
   save.stats.retries++;checkAchievements();persist();startEncounter(index,kind,seq);
 }
-function showUpgrade(){
+function showUpgrade(bossEssence=0){
   const choices=shuffle(UPGRADES).slice(0,3);
   openModal(`<div class="upgrade-kicker" style="text-align:center;color:#9a4d22;font-weight:900">BOSS 已净化</div>
-    <h2>选择本草赐福</h2><p style="text-align:center;margin-top:0">强化会在本次旅程后续战斗中持续生效。</p>
+    <h2>选择本草赐福</h2>
+    <div class="boss-essence">BOSS药灵 +${bossEssence} · 药灵余额 ${save.essence}</div>
+    <p style="text-align:center;margin-top:6px">赐福在本次旅程生效；药灵可在标题「药灵修炼殿」兑换永久属性。</p>
     <div class="upgrade-grid">${choices.map(u=>`
       <button class="up-card" data-action="upgrade" data-id="${u.id}">
         <div class="up-icon">${u.icon}</div><b>${u.name}</b><small>${u.desc}</small>
@@ -862,7 +944,15 @@ app.addEventListener('click',e=>{
     case 'title': Voice.stop();battle=null;story=null;renderTitle();break;
     case 'codex': renderCodex();break;
     case 'achievements': renderAchievements();break;
-    case 'close-modal': closeModal();break;
+    case 'open-perm-title': renderPerma(null);break;
+    case 'open-perm-reward': renderPerma('reward');break;
+    case 'open-perm-defeat': renderPerma('retry');break;
+    case 'buy-perm': buyPerm(el.dataset.id);break;
+    case 'perm-retry': retryBattle();break;
+    case 'close-modal':
+      if(permReturn==='reward'&&lastMobReward){const reward=lastMobReward;permReturn=null;showMobReward(reward);}
+      else {permReturn=null;closeModal();}
+      break;
     case 'story-next': nextStory();break;
     case 'story-skip': finishStory();break;
     case 'answer': answer(+el.dataset.i);break;

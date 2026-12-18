@@ -112,6 +112,16 @@ const UPGRADES = [
   {id:'potion',icon:'🧪',name:'随身药囊',desc:'获得2瓶救命汤药，汤药可恢复45%生命。'}
 ];
 
+// 跨章节、跨重开保留的永久修炼；等级保存在同一个浏览器存档中
+const PERM_UPGRADES = [
+  {id:'hp',icon:'❤️',name:'固本培元',max:10,per:14,unit:'最大生命',desc:lv=>`每级最大生命 +14，当前共 +${lv*14}`},
+  {id:'atk',icon:'⚔️',name:'本草攻伐',max:10,per:3,unit:'攻击',desc:lv=>`每级攻击 +3，当前共 +${lv*3}`},
+  {id:'guard',icon:'🛡️',name:'卫气心法',max:8,per:.02,unit:'减伤',desc:lv=>`每级防御减伤 +2%，当前共 +${lv*2}%`},
+  {id:'crit',icon:'🔥',name:'慧眼识药',max:8,per:.025,unit:'暴击率',desc:lv=>`每级暴击率 +2.5%，当前共 +${Math.round(lv*2.5*10)/10}%`},
+  {id:'potion',icon:'🧪',name:'良药熟成',max:5,per:.06,unit:'汤药效果',desc:lv=>`每级汤药恢复量 +6%，当前共 +${lv*6}%`},
+  {id:'energy',icon:'🔷',name:'灵脉初通',max:5,per:8,unit:'初始能量',desc:lv=>`每级开局技能能量 +8，当前共 +${lv*8}`}
+];
+
 const ACHIEVEMENTS = [
   {id:'first_attack',icon:'🌱',name:'第一缕药香',desc:'第一次攻击认药成功。',target:1,metric:'attackCorrect'},
   {id:'correct_20',icon:'📖',name:'识药新手',desc:'累计20次认药成功。',target:20,metric:'totalCorrect'},
@@ -130,6 +140,8 @@ const ACHIEVEMENTS = [
   {id:'potion_first',icon:'🧪',name:'药囊救命',desc:'第一次使用救命汤药。',target:1,metric:'potions'},
   {id:'upgrade_3',icon:'🎁',name:'本草赐福',desc:'累计选择3次强化。',target:3,metric:'upgrades'},
   {id:'upgrade_10',icon:'🌟',name:'赐福加身',desc:'累计选择10次强化。',target:10,metric:'upgrades'},
+  {id:'perm_first',icon:'🌳',name:'药脉初通',desc:'完成第一次永久修炼。',target:1,metric:'permUpgrades'},
+  {id:'perm_10',icon:'🏔️',name:'本草根基',desc:'累计完成10级永久修炼。',target:10,metric:'permUpgrades'},
   {id:'boss_1',icon:'👾',name:'净化药王谷',desc:'击败蚀药瘴妖。',target:1,metric:'boss1'},
   {id:'boss_2',icon:'🗿',name:'百草归春',desc:'净化枯叶药傀。',target:1,metric:'boss2'},
   {id:'boss_3',icon:'❄️',name:'雪岭破冰',desc:'击败寒髓冰魈。',target:1,metric:'boss3'},

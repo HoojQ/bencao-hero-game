@@ -208,7 +208,9 @@ img{image-rendering:auto}
 @media (max-height:520px){
   .title-heroes{display:none}
   .game-logo{font-size:clamp(30px,5.4vw,54px)}
-  .game-sub{margin:6px 0 14px}
+  .game-sub{margin:6px 0 10px}
+  .title-actions{gap:6px}
+  .title-actions .btn{min-height:34px;padding:6px 10px;font-size:14px}
   .battle-wrap{padding-top:4px;padding-bottom:5px;gap:4px}
   .hud{gap:5px}.hud-card{padding:4px 7px}.hud-name{margin-bottom:2px;font-size:12px}
   .hpbar,.energybar,.shieldbar{height:9px;margin-top:2px}
@@ -334,6 +336,24 @@ img{image-rendering:auto}
 .reward-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin:12px 0}
 .reward-grid div{background:rgba(255,255,255,.42);border:2px solid #8b6734;padding:10px;text-align:center}
 .reward-grid b{display:block;font:13px "Noto Sans SC";color:#684724}.reward-grid span{display:block;margin-top:4px;font-size:24px;color:#9a4324}
+.boss-essence{text-align:center;font-weight:900;color:#7a3d18;background:rgba(255,255,255,.42);border:2px solid #8b6734;padding:7px;margin:8px 0 0}
+
+/* 永久修炼 */
+.perm-title-btn{border-color:#8a5a19!important;color:#4b2d10!important;background:linear-gradient(180deg,#ffe9a8,#d9a94e)!important}
+.perm-balance{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;background:#3a2817;color:#ffe6a1;border:2px solid var(--gold);padding:9px 12px;margin:10px 0}
+.perm-balance b{font-size:22px;color:#ffd45e}
+.perm-balance span{grid-column:1/-1;font:11px/1.45 "Noto Sans SC";color:#e6d3a2}
+.perm-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.perm-card{background:linear-gradient(180deg,#f8e6af,#e3c477);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);padding:9px;display:flex;flex-direction:column;gap:7px}
+.perm-card.maxed{background:linear-gradient(180deg,#d9f3c2,#9ed783)}
+.perm-head{display:grid;grid-template-columns:38px 1fr;gap:8px;align-items:start}
+.perm-icon{width:36px;height:36px;display:grid;place-items:center;background:rgba(255,255,255,.42);border:2px solid #8b6734;font-size:21px}
+.perm-head b{display:block;font-size:15px;line-height:1.2}.perm-head small{display:block;font:11px/1.4 "Noto Sans SC";color:#5d4328;margin-top:2px}
+.perm-pips{display:flex;gap:3px;flex-wrap:wrap}.perm-pips i{width:13px;height:7px;background:#c8ad68;border:1px solid #765323}.perm-pips i.on{background:#4f9d57;border-color:#285b31}
+.perm-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.perm-foot>span{font:11px/1 "Noto Sans SC";color:#684724;font-weight:900}
+.perm-foot .btn{padding:6px 9px;font-size:12px;min-height:32px}
+@media(max-width:620px){.perm-grid{grid-template-columns:1fr}.perm-card{padding:8px}.perm-head b{font-size:14px}}
 
 /* 标题与面板质感 */
 .game-logo{position:relative}
