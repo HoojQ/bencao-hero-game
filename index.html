@@ -115,6 +115,26 @@ label.field{display:block;font-size:14px;margin:12px 0 6px}
 .rank-dmg{font-size:20px;color:var(--red);font-weight:900}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%) translateY(20px);opacity:0;transition:.2s;background:var(--ink);color:#ffe7a1;border:2px solid var(--gold);padding:10px 15px;z-index:99;max-width:92vw;font-size:14px;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.class-desc{margin-top:10px;padding:9px 10px;background:#eef8dc;border:2px dashed #5c8a48;font-family:"Noto Sans SC",sans-serif;font-size:12px;line-height:1.55;color:#36532b;min-height:54px}
+.buff-row{display:flex;gap:6px;flex-wrap:wrap;min-height:0;margin-top:6px}
+.buff-pill{font-family:"Noto Sans SC",sans-serif;font-size:11px;font-weight:900;border:2px solid #120b08;padding:2px 7px;color:#fff3cf}
+.buff-pill.shield{background:#2f6fb7}.buff-pill.vuln{background:#a63b68}.buff-pill.charge{background:#b8791f}
+.skill-btn{width:100%;min-height:58px;margin-top:9px;display:grid;grid-template-columns:42px 1fr auto;gap:9px;align-items:center;text-align:left;padding:7px 10px;background:#3a2a22;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);color:#ffe8a8}
+.skill-btn:disabled{filter:grayscale(.75);opacity:.72}
+.skill-btn.ready{background:linear-gradient(90deg,#7a3fa0,#c84b7a);animation:skillGlow 1s steps(2) infinite}
+@keyframes skillGlow{50%{box-shadow:0 4px 0 var(--ink),0 0 16px rgba(255,210,90,.75)}}
+.skill-icon{width:38px;height:38px;display:grid;place-items:center;background:rgba(0,0,0,.28);border:2px solid #ffe08a;font-size:20px}
+.skill-text b{display:block;font-size:15px}.skill-text small{display:block;font-family:"Noto Sans SC",sans-serif;font-size:11px;opacity:.86;margin-top:2px}
+.skill-cost{font-family:"Noto Sans SC",sans-serif;font-weight:900;font-size:13px;color:#ffe08a}
+.upgrade-panel{background:linear-gradient(180deg,#fff4d2,#ecd394)}
+.upgrade-kicker{text-align:center;color:#9a4d22;font-weight:900;letter-spacing:.12em;font-size:13px}
+.upgrade-title{text-align:center;margin:4px 0 6px;font-size:32px;text-shadow:2px 2px 0 #fff}
+.upgrade-cards{display:grid;gap:10px;margin-top:14px}
+.upgrade-card{text-align:left;background:#fff8df;border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);padding:13px;display:grid;grid-template-columns:48px 1fr;gap:11px;align-items:center}
+.upgrade-card:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.upgrade-icon{width:46px;height:46px;display:grid;place-items:center;font-size:26px;background:#e2c477;border:3px solid var(--ink)}
+.upgrade-card b{display:block;font-size:18px;margin-bottom:3px}.upgrade-card span{display:block;font-family:"Noto Sans SC",sans-serif;font-size:12px;line-height:1.55;color:#654927}
+.upgrade-card.selected{background:#b9e6a6}
 .audio-fab{position:fixed;top:calc(env(safe-area-inset-top) + 9px);right:max(10px,calc((100vw - min(560px,100%))/2 + 10px));width:40px;height:40px;min-height:40px;margin:0;padding:0;z-index:120;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);background:#fff4d2;font-size:18px;line-height:1;display:grid;place-items:center}
 .audio-fab:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .title{padding-right:48px}
@@ -145,6 +165,7 @@ label.field{display:block;font-size:14px;margin:12px 0 6px}
         <button class="avatar-opt" data-avatar="talisman" type="button"><div class="avatar-face" style="background:#4b83c4">符</div><span>符师</span></button>
         <button class="avatar-opt" data-avatar="shield" type="button"><div class="avatar-face" style="background:#a65364">盾</div><span>护卫</span></button>
       </div>
+      <div class="class-desc" id="classDesc"></div>
       <button class="btn gold" id="soloBtn" type="button">单人开始试炼</button>
       <div class="divider-or"><span>或多人联机</span></div>
       <button class="btn blue" id="createBtn" type="button">创建多人房间</button>
@@ -182,6 +203,7 @@ label.field{display:block;font-size:14px;margin:12px 0 6px}
         <div class="bar-title"><span>药王护盾</span><span id="teamHpText">0/0</span></div>
         <div class="bar shield"><i id="teamHpBar"></i></div>
       </div>
+      <div class="buff-row" id="buffRow"></div>
     </div>
 
     <div class="stage" id="stage">
@@ -201,8 +223,24 @@ label.field{display:block;font-size:14px;margin:12px 0 6px}
         <span class="zoom-hint">点击放大</span>
       </div>
       <div class="options" id="optionsBox"></div>
+      <button class="skill-btn" id="skillBtn" type="button">
+        <span class="skill-icon" id="skillIcon">⚡</span>
+        <span class="skill-text"><b id="skillName">职业技能</b><small id="skillMeta">答对蓄力</small></span>
+        <span class="skill-cost" id="skillCost">0%</span>
+      </button>
       <div class="answer-note" id="answerNote">答对越快，速度加成越高；连对还能提升灵力。</div>
       <div class="summary-list hidden" id="summaryList"></div>
+    </div>
+  </section>
+
+  <!-- 强化选择 -->
+  <section class="screen hidden" id="upgradeScreen">
+    <div class="panel pixel upgrade-panel">
+      <div class="upgrade-kicker" id="upgradeKicker">BOSS 已净化</div>
+      <h2 class="upgrade-title" id="upgradeTitle">选择本草赐福</h2>
+      <p class="subtitle" id="upgradeSub">选择一项强化，迎接更强的魔物。</p>
+      <div class="upgrade-cards" id="upgradeCards"></div>
+      <div class="waiting" id="upgradeWaiting">等待队友选择强化……</div>
     </div>
   </section>
 
@@ -393,604 +431,383 @@ const HERBS = [
   }
 ];
 const ROUND_TIME = 12000;
-const MQTT_BROKERS = [
-  'wss://broker.emqx.io:8084/mqtt',
-  'wss://test.mosquitto.org:8081/mqtt'
-];
-const TOPIC_PREFIX = 'bencao-hero/v2';
+const MQTT_BROKERS = ['wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const TOPIC_PREFIX = 'bencao-hero/v3';
 
 const $ = id => document.getElementById(id);
 const AVATAR_TEXT = { sword:'剑', herb:'药', talisman:'符', shield:'盾' };
 const AVATAR_COLOR = { sword:'#4f9d57', herb:'#c8922f', talisman:'#4b83c4', shield:'#a65364' };
+const CLASS_INFO = {
+  sword:{icon:'⚔️',name:'剑修',passive:'答对伤害+10%，并额外拥有15%暴击率。',skill:{name:'破邪斩',icon:'⚔️',desc:'立即造成斩击伤害，并让下一次答题伤害翻倍。'}},
+  herb:{icon:'🌿',name:'药师',passive:'每次答对都会为药王护盾恢复2点生命。',skill:{name:'回春诀',icon:'🌿',desc:'大量恢复团队药王护盾，越到后期回复越高。'}},
+  talisman:{icon:'🔮',name:'符师',passive:'技能蓄力更快，适合连续释放团队法术。',skill:{name:'五雷封邪符',icon:'🔮',desc:'造成雷符伤害，并使BOSS接下来2轮受到的答题伤害提高25%。'}},
+  shield:{icon:'🛡️',name:'护卫',passive:'自身答错和超时造成的护盾伤害降低12%。',skill:{name:'金刚镇魔罩',icon:'🛡️',desc:'获得2轮团队减伤，并小幅恢复药王护盾。'}}
+};
+const BOSSES = [
+  {name:'蚀药瘴妖',place:'药王谷',icon:'👾',hp:1.00,dmg:1.00,P:'#7b3fa0',G:'#72d36b'},
+  {name:'枯叶药傀',place:'百草森林',icon:'🗿',hp:1.38,dmg:1.12,P:'#5f7d3a',G:'#d7e879'},
+  {name:'寒髓冰魈',place:'冰封雪岭',icon:'❄️',hp:1.78,dmg:1.27,P:'#3f7fb0',G:'#b9f0ff'},
+  {name:'丹炉炎魔',place:'熔岩药窟',icon:'🔥',hp:2.25,dmg:1.45,P:'#b5482f',G:'#ffd166'},
+  {name:'蚀药之主',place:'魔王城',icon:'👑',hp:2.85,dmg:1.68,P:'#4b173f',G:'#ff4d6d'}
+];
+const UPGRADES = [
+  {id:'power',icon:'🗡️',name:'本草利刃',desc:'答题伤害+18%。',apply:(g,p)=>{p.mods.damageMult+=.18}},
+  {id:'crit',icon:'💥',name:'暴烈药气',desc:'暴击率+12%，暴击造成180%伤害。',apply:(g,p)=>{p.mods.crit+=.12}},
+  {id:'speed',icon:'⚡',name:'疾风辨药',desc:'速度加成上限+3。',apply:(g,p)=>{p.mods.speedCap+=3}},
+  {id:'combo',icon:'🔥',name:'连对心法',desc:'连对加成上限+2。',apply:(g,p)=>{p.mods.comboCap+=2}},
+  {id:'guard',icon:'🛡️',name:'仁心护体',desc:'自身失误造成的护盾伤害再降低12%。',apply:(g,p)=>{p.mods.reduce=Math.min(.72,p.mods.reduce+.12)}},
+  {id:'heal',icon:'🌱',name:'妙手回春',desc:'每次答对额外修复2点药王护盾。',apply:(g,p)=>{p.mods.heal+=2}},
+  {id:'energy',icon:'🔮',name:'灵力涌泉',desc:'技能蓄力速度+25%，并立即获得30%能量。',apply:(g,p)=>{p.mods.energyGain+=.25;p.energy=Math.min(100,p.energy+30)}},
+  {id:'vitality',icon:'💚',name:'药王庇佑',desc:'药王护盾上限+25，并立即恢复25点。',apply:(g,p)=>{g.maxTeamHp+=25;g.teamHp=Math.min(g.maxTeamHp,g.teamHp+25)}},
+  {id:'barrier',icon:'🧿',name:'金刚符印',desc:'立即获得2轮团队减伤。',apply:(g)=>{g.guardRounds+=2}}
+];
 
 const profile = JSON.parse(localStorage.getItem('bencao-profile') || '{}');
 const pid = localStorage.getItem('bencao-pid') || ('p_' + Math.random().toString(36).slice(2,10));
 localStorage.setItem('bencao-pid', pid);
 
-let session = { code:'', state:null };
-let role = 'guest';
-let mqttClient = null;
-let hostGame = null;
-let joinTimer = null;
-let question = null;
-let answered = false;
-let deadlineTimer = null;
-let wakeLock = null;
+let session={code:'',state:null}, role='guest', mqttClient=null, hostGame=null, joinTimer=null;
+let question=null, answered=false, deadlineTimer=null, wakeLock=null, renderedBossKey='';
 
-$('nameInput').value = profile.name || '';
-document.querySelectorAll('#avatarPick .avatar-opt').forEach(btn => {
-  btn.classList.toggle('selected', btn.dataset.avatar === (profile.avatar || 'sword'));
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#avatarPick .avatar-opt').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
+$('nameInput').value=profile.name||'';
+function selectedAvatar(){return document.querySelector('#avatarPick .selected')?.dataset.avatar||'sword'}
+function renderClassDesc(){
+  const c=CLASS_INFO[selectedAvatar()];
+  $('classDesc').innerHTML=`<b>${c.icon} ${c.name}</b>｜${c.passive}<br><b>主动技能：${c.skill.name}</b>——${c.skill.desc}`;
+}
+document.querySelectorAll('#avatarPick .avatar-opt').forEach(btn=>{
+  btn.classList.toggle('selected',btn.dataset.avatar===(profile.avatar||'sword'));
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('#avatarPick .avatar-opt').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');renderClassDesc();
   });
 });
-const presetRoom = new URLSearchParams(location.search).get('room');
-if (presetRoom) $('codeInput').value = presetRoom.toUpperCase();
+renderClassDesc();
+const presetRoom=new URLSearchParams(location.search).get('room');
+if(presetRoom)$('codeInput').value=presetRoom.toUpperCase();
 
-function toast(msg){
-  const t=$('toast'); t.textContent=msg; t.classList.add('show');
-  clearTimeout(t._timer); t._timer=setTimeout(()=>t.classList.remove('show'),2300);
-}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove('show'),2400)}
 const AudioEngine = {
-  ctx:null, master:null, musicBus:null, sfxBus:null, noiseBuffer:null,
-  muted:localStorage.getItem('bencao-muted')==='1',
-  mode:null, wanted:'home', timer:null, step:0, nextTime:0,
+  ctx:null,master:null,musicBus:null,sfxBus:null,noiseBuffer:null,
+  muted:localStorage.getItem('bencao-muted')==='1',mode:null,wanted:'home',timer:null,step:0,nextTime:0,
   songs:{
-    home:{bpm:112, roots:[60,55,57,53], lead:[
-      72,null,76,null,79,null,76,null, 74,null,77,null,81,null,77,null,
-      76,null,79,null,84,null,79,76, 74,72,74,76,72,null,null,null
-    ]},
-    battle:{bpm:138, roots:[57,53,48,52], lead:[
-      69,null,69,72,null,71,69,null, 67,null,69,null,72,74,72,null,
-      65,null,65,69,null,67,65,null, 64,null,67,null,71,null,72,null
-    ]}
+    home:{bpm:112,roots:[60,55,57,53],lead:[72,null,76,null,79,null,76,null,74,null,77,null,81,null,77,null,76,null,79,null,84,null,79,76,74,72,74,76,72,null,null,null]},
+    battle:{bpm:142,roots:[57,53,48,52],lead:[69,null,69,72,null,71,69,null,67,null,69,null,72,74,72,null,65,null,65,69,null,67,65,null,64,null,67,null,71,null,72,null]}
   },
   midi(n){return 440*Math.pow(2,(n-69)/12)},
   init(){
-    if(this.ctx)return;
-    const AC=window.AudioContext||window.webkitAudioContext;
-    if(!AC)return;
-    this.ctx=new AC();
-    this.master=this.ctx.createGain();this.master.gain.value=.82;this.master.connect(this.ctx.destination);
-    this.musicBus=this.ctx.createGain();this.musicBus.gain.value=.34;this.musicBus.connect(this.master);
+    if(this.ctx)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    this.ctx=new AC();this.master=this.ctx.createGain();this.master.gain.value=.82;this.master.connect(this.ctx.destination);
+    this.musicBus=this.ctx.createGain();this.musicBus.gain.value=.32;this.musicBus.connect(this.master);
     this.sfxBus=this.ctx.createGain();this.sfxBus.gain.value=.58;this.sfxBus.connect(this.master);
-    const len=this.ctx.sampleRate*.25;
-    this.noiseBuffer=this.ctx.createBuffer(1,len,this.ctx.sampleRate);
-    const data=this.noiseBuffer.getChannelData(0);
-    for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
+    const len=this.ctx.sampleRate*.25;this.noiseBuffer=this.ctx.createBuffer(1,len,this.ctx.sampleRate);
+    const data=this.noiseBuffer.getChannelData(0);for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
   },
-  unlock(){
-    if(this.muted)return;
-    this.init();
-    if(!this.ctx)return;
-    if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
-    if(this.wanted && this.wanted!=='result')this.setMode(this.wanted);
-  },
-  setMuted(muted){
-    this.muted=muted;
-    localStorage.setItem('bencao-muted',muted?'1':'0');
-    if(muted){this.stopMusic();if(this.ctx&&this.ctx.state==='running')this.ctx.suspend().catch(()=>{})}
-    else{this.init();if(this.ctx){this.ctx.resume().catch(()=>{});this.setMode(this.wanted||'home')}}
-  },
+  unlock(){if(this.muted)return;this.init();if(!this.ctx)return;if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});if(this.wanted&&this.wanted!=='result')this.setMode(this.wanted)},
+  setMuted(m){this.muted=m;localStorage.setItem('bencao-muted',m?'1':'0');if(m){this.stopMusic();if(this.ctx&&this.ctx.state==='running')this.ctx.suspend().catch(()=>{})}else{this.init();if(this.ctx){this.ctx.resume().catch(()=>{});this.setMode(this.wanted||'home')}}},
   tone(freq,when,dur,type='square',vol=.14,slideTo=null,bus=null){
-    if(!this.ctx)return;
-    const out=bus||this.sfxBus;
-    const o=this.ctx.createOscillator(),g=this.ctx.createGain();
-    o.type=type;o.frequency.setValueAtTime(Math.max(20,freq),when);
-    if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),when+dur);
-    g.gain.setValueAtTime(.0001,when);
-    g.gain.linearRampToValueAtTime(vol,when+.008);
-    g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+    if(!this.ctx)return;const out=bus||this.sfxBus,o=this.ctx.createOscillator(),g=this.ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(Math.max(20,freq),when);if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),when+dur);
+    g.gain.setValueAtTime(.0001,when);g.gain.linearRampToValueAtTime(vol,when+.008);g.gain.exponentialRampToValueAtTime(.0001,when+dur);
     o.connect(g);g.connect(out);o.start(when);o.stop(when+dur+.03);
   },
-  noise(when,dur=.1,vol=.18,freq=900){
-    if(!this.ctx||!this.noiseBuffer)return;
-    const src=this.ctx.createBufferSource();src.buffer=this.noiseBuffer;
-    const filter=this.ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=freq;
-    const g=this.ctx.createGain();
-    g.gain.setValueAtTime(vol,when);g.gain.exponentialRampToValueAtTime(.001,when+dur);
-    src.connect(filter);filter.connect(g);g.connect(this.sfxBus);
-    src.start(when);src.stop(when+dur+.02);
-  },
-  noteSeq(notes,startGap=.08,dur=.13,type='square',vol=.16){
-    if(!this.ctx)return;
-    const t0=this.ctx.currentTime+.01;
-    notes.forEach((n,i)=>{
-      if(n===null||n===undefined)return;
-      this.tone(this.midi(n),t0+i*startGap,dur,type,vol,null,this.sfxBus);
-    });
-  },
+  noise(when,dur=.1,vol=.18,freq=900){if(!this.ctx||!this.noiseBuffer)return;const s=this.ctx.createBufferSource();s.buffer=this.noiseBuffer;const f=this.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;const g=this.ctx.createGain();g.gain.setValueAtTime(vol,when);g.gain.exponentialRampToValueAtTime(.001,when+dur);s.connect(f);f.connect(g);g.connect(this.sfxBus);s.start(when);s.stop(when+dur+.02)},
   sfx(name){
-    if(this.muted)return;
-    this.init();if(!this.ctx)return;
-    if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
-    const t=this.ctx.currentTime+.01;
-    if(name==='correct'){
-      [72,76,79,84].forEach((n,i)=>this.tone(this.midi(n),t+i*.065,.12,'square',.15,null,this.sfxBus));
-    }else if(name==='hit'){
-      this.noise(t,.11,.22,1100);
-      this.tone(150,t,.13,'sawtooth',.16,48,this.sfxBus);
-    }else if(name==='wrong'){
-      this.tone(230,t,.24,'sawtooth',.13,78,this.sfxBus);
-      this.noise(t,.12,.08,420);
-    }else if(name==='join'){
-      this.tone(this.midi(76),t,.09,'square',.13);
-      this.tone(this.midi(81),t+.09,.14,'square',.13);
-    }else if(name==='start'){
-      [60,64,67,72].forEach((n,i)=>this.tone(this.midi(n),t+i*.075,.13,'square',.15));
-    }else if(name==='victory'){
-      [72,76,79,84,79,84,88,91].forEach((n,i)=>this.tone(this.midi(n),t+i*.13,i===7?.42:.15,'square',.16));
-      [48,55,60].forEach((n,i)=>this.tone(this.midi(n),t+i*.18,.28,'triangle',.12));
-    }else if(name==='defeat'){
-      [64,62,60,55].forEach((n,i)=>this.tone(this.midi(n),t+i*.18,.25,'triangle',.15));
-    }else{
-      this.tone(440,t,.06,'square',.1);
-    }
+    if(this.muted)return;this.init();if(!this.ctx)return;if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});const t=this.ctx.currentTime+.01;
+    if(name==='correct')[72,76,79,84].forEach((n,i)=>this.tone(this.midi(n),t+i*.065,.12,'square',.15));
+    else if(name==='hit'){this.noise(t,.11,.22,1100);this.tone(150,t,.13,'sawtooth',.16,48)}
+    else if(name==='wrong'){this.tone(230,t,.24,'sawtooth',.13,78);this.noise(t,.12,.08,420)}
+    else if(name==='join'){this.tone(this.midi(76),t,.09);this.tone(this.midi(81),t+.09,.14)}
+    else if(name==='start'||name==='skill')[60,64,67,72].forEach((n,i)=>this.tone(this.midi(n),t+i*.07,.12,'square',.15));
+    else if(name==='heal')[67,72,76,79].forEach((n,i)=>this.tone(this.midi(n),t+i*.09,.16,'triangle',.13));
+    else if(name==='victory')[72,76,79,84,79,84,88,91].forEach((n,i)=>this.tone(this.midi(n),t+i*.13,i===7?.42:.15,'square',.16));
+    else if(name==='defeat')[64,62,60,55].forEach((n,i)=>this.tone(this.midi(n),t+i*.18,.25,'triangle',.15));
+    else this.tone(440,t,.06,'square',.1);
   },
-  setMode(mode){
-    this.wanted=mode;
-    if(!this.ctx||this.muted)return;
-    if(!mode||mode==='result'){this.stopMusic();return}
-    if(this.mode===mode&&this.timer)return;
-    this.stopMusic();
-    this.mode=mode;this.step=0;this.nextTime=this.ctx.currentTime+.06;
-    this.timer=setInterval(()=>this.schedule(),70);
-  },
-  stopMusic(){
-    if(this.timer)clearInterval(this.timer);
-    this.timer=null;this.mode=null;
-  },
+  setMode(mode){this.wanted=mode;if(!this.ctx||this.muted)return;if(!mode||mode==='result'||mode==='upgrade'){this.stopMusic();return}if(this.mode===mode&&this.timer)return;this.stopMusic();this.mode=mode;this.step=0;this.nextTime=this.ctx.currentTime+.06;this.timer=setInterval(()=>this.schedule(),70)},
+  stopMusic(){if(this.timer)clearInterval(this.timer);this.timer=null;this.mode=null},
   schedule(){
-    if(!this.ctx||!this.mode)return;
-    const song=this.songs[this.mode];if(!song)return;
-    const stepDur=60/song.bpm/2;
+    if(!this.ctx||!this.mode)return;const song=this.songs[this.mode];if(!song)return;const d=60/song.bpm/2;
     if(this.nextTime<this.ctx.currentTime-.25)this.nextTime=this.ctx.currentTime+.03;
     while(this.nextTime<this.ctx.currentTime+.18){
-      const t=this.nextTime,step=this.step;
-      const lead=song.lead[step];
-      if(lead!==null&&lead!==undefined)this.tone(this.midi(lead),t,stepDur*1.65,'square',.075,null,this.musicBus);
-      if(step%4===0){
-        const root=song.roots[Math.floor(step/8)%song.roots.length];
-        this.tone(this.midi(root-12),t,stepDur*2.2,'triangle',.15,null,this.musicBus);
-      }
+      const t=this.nextTime,step=this.step,lead=song.lead[step];
+      if(lead!==null&&lead!==undefined)this.tone(this.midi(lead),t,d*1.65,'square',.075,null,this.musicBus);
+      if(step%4===0){const root=song.roots[Math.floor(step/8)%song.roots.length];this.tone(this.midi(root-12),t,d*2.2,'triangle',.15,null,this.musicBus)}
       if(step%8===0)this.tone(115,t,.11,'sine',.16,46,this.musicBus);
       if(step%8===4)this.noise(t,.035,.035,5200);
-      this.nextTime+=stepDur;this.step=(step+1)%song.lead.length;
+      this.nextTime+=d;this.step=(step+1)%song.lead.length;
     }
   }
 };
-function sound(type){AudioEngine.sfx(type)}
-function avatarHTML(p, cls='avatar-face'){
-  const a=(p&&p.avatar)||'sword';
-  const ch=AVATAR_TEXT[a]||'勇';
-  return `<div class="${cls}" style="background:${AVATAR_COLOR[a]||'#4f9d57'}">${ch}</div>`;
-}
-function escapeHtml(str){return String(str??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
-function showScreen(name){
-  ['home','lobby','battle','result'].forEach(n=>$(n+'Screen').classList.toggle('hidden',n!==name));
-  if(name==='battle')AudioEngine.setMode('battle');
-  else if(name==='result')AudioEngine.setMode('result');
-  else AudioEngine.setMode('home');
-}
-function saveProfile(){
-  profile.name=$('nameInput').value.trim();
-  profile.avatar=document.querySelector('#avatarPick .selected').dataset.avatar;
-  localStorage.setItem('bencao-profile',JSON.stringify(profile));
-}
-function genCode(){
-  const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  return Array.from({length:6},()=>alphabet[Math.floor(Math.random()*alphabet.length)]).join('');
-}
-function shuffle(arr){
-  const a=arr.slice();
-  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
-  return a;
-}
-function makePlayer(pid,name,avatar){
-  return {id:pid,name,avatar,connected:true,damage:0,score:0,correct:0,wrong:0,timeout:0,combo:0,bestCombo:0,lastTargetId:null};
-}
-function publicPlayer(p){
-  return {id:p.id,name:p.name,avatar:p.avatar,damage:p.damage,score:p.score,correct:p.correct,wrong:p.wrong,timeout:p.timeout,combo:p.combo,bestCombo:p.bestCombo};
-}
-function makeMonster(n){
-  const maxHp=80+n*70;
-  return {name:'蚀药瘴妖',maxHp,hp:maxHp,level:1};
-}
+function sound(t){AudioEngine.sfx(t)}
+function avatarHTML(p,cls='avatar-face'){const a=(p&&p.avatar)||'sword';return `<div class="${cls}" style="background:${AVATAR_COLOR[a]||'#4f9d57'}">${AVATAR_TEXT[a]||'勇'}</div>`}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function showScreen(name){['home','lobby','battle','upgrade','result'].forEach(n=>$(n+'Screen').classList.toggle('hidden',n!==name));if(name==='battle')AudioEngine.setMode('battle');else if(name==='result'||name==='upgrade')AudioEngine.setMode(name);else AudioEngine.setMode('home')}
+function saveProfile(){profile.name=$('nameInput').value.trim();profile.avatar=selectedAvatar();localStorage.setItem('bencao-profile',JSON.stringify(profile))}
+function genCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from({length:6},()=>a[Math.floor(Math.random()*a.length)]).join('')}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function makePlayer(id,name,avatar){return {id,name,avatar,damage:0,score:0,correct:0,wrong:0,timeout:0,combo:0,bestCombo:0,lastTargetId:null,energy:0,skillUses:0,empowered:false,upgrades:{},mods:{damageMult:0,crit:0,speedCap:0,comboCap:0,reduce:0,heal:0,energyGain:0}}}
+function publicPlayer(p){return {id:p.id,name:p.name,avatar:p.avatar,damage:p.damage,score:p.score,correct:p.correct,wrong:p.wrong,timeout:p.timeout,combo:p.combo,bestCombo:p.bestCombo,energy:Math.round(p.energy),skillUses:p.skillUses,empowered:p.empowered,mods:p.mods,upgrades:p.upgrades}}
+function bossForStage(stage){const b=BOSSES[Math.min(stage-1,BOSSES.length-1)];const loop=stage>BOSSES.length?1+.32*(stage-BOSSES.length):1;return {...b,hpMul:b.hp*(1+.22*(stage-1))*loop,dmgMul:b.dmg*(1+.09*(stage-1))*loop}}
+function makeMonster(g){const n=g.players.length,hp=Math.round((78+n*64)*g.boss.hpMul);return {name:g.boss.name,place:g.boss.place,icon:g.boss.icon,colors:{P:g.boss.P,G:g.boss.G},maxHp:hp,hp}}
+function maxShieldFor(g){return 88+g.players.length*28+(g.stage-1)*8}
 
-/* ============ 公共实时消息中转 ============ */
-function loadMqttLibrary(){
-  return window.mqtt ? Promise.resolve() : Promise.reject(new Error('实时组件未加载'));
-}
-async function connectBroker(code, kind){
-  await loadMqttLibrary();
-  const base=`${TOPIC_PREFIX}/${code}`;
-  const wantTopic=kind==='host'?`${base}/c`:`${base}/h`;
-  let lastErr=null;
+async function loadMqttLibrary(){if(!window.mqtt)throw new Error('实时组件未加载')}
+async function connectBroker(code,kind){
+  await loadMqttLibrary();const base=`${TOPIC_PREFIX}/${code}`,topic=kind==='host'?`${base}/c`:`${base}/h`;let last=null;
   for(const url of MQTT_BROKERS){
     try{
-      const client=await new Promise((resolve,reject)=>{
-        const c=mqtt.connect(url,{
-          clientId:`bencao_${kind}_${pid}_${Math.random().toString(36).slice(2,7)}`,
-          clean:true,connectTimeout:8000,reconnectPeriod:2500,keepalive:45
-        });
-        const timer=setTimeout(()=>{try{c.end(true)}catch(e){};reject(new Error('连接超时'))},9000);
-        c.once('connect',()=>{clearTimeout(timer);resolve(c)});
-        c.once('error',err=>{clearTimeout(timer);try{c.end(true)}catch(e){};reject(err)});
-      });
-      await new Promise((resolve,reject)=>client.subscribe(wantTopic,{qos:0},err=>err?reject(err):resolve()));
-      client.on('message',(topic,payload)=>{
-        try{
-          const msg=JSON.parse(payload.toString());
-          if(topic.endsWith('/h') && kind==='guest') dispatch(msg.event,msg.data);
-          if(topic.endsWith('/c') && kind==='host') handleAction(msg);
-        }catch(e){console.warn('bad message',e)}
-      });
-      client.on('reconnect',()=>{ const hint=$('lobbyHint'); if(hint) hint.textContent='实时服务重连中……'; });
-      client.on('close',()=>{ const hint=$('lobbyHint'); if(hint && session.state?.status==='lobby') hint.textContent='连接断开，正在自动重连……'; });
-      return client;
-    }catch(e){lastErr=e}
+      const c=await new Promise((resolve,reject)=>{const m=mqtt.connect(url,{clientId:`bencao_${kind}_${pid}_${Math.random().toString(36).slice(2,7)}`,clean:true,connectTimeout:8000,reconnectPeriod:2500,keepalive:45});const timer=setTimeout(()=>{try{m.end(true)}catch(e){};reject(new Error('timeout'))},9000);m.once('connect',()=>{clearTimeout(timer);resolve(m)});m.once('error',e=>{clearTimeout(timer);try{m.end(true)}catch(_){};reject(e)})});
+      await new Promise((res,rej)=>c.subscribe(topic,{qos:0},e=>e?rej(e):res()));
+      c.on('message',(t,payload)=>{try{const msg=JSON.parse(payload.toString());if(t.endsWith('/h')&&kind==='guest')dispatch(msg.event,msg.data);if(t.endsWith('/c')&&kind==='host')handleAction(msg)}catch(e){console.warn(e)}});
+      c.on('reconnect',()=>{const h=$('lobbyHint');if(h)h.textContent='实时服务重连中……'});return c;
+    }catch(e){last=e}
   }
-  throw lastErr||new Error('实时服务连接失败');
+  throw last||new Error('实时服务连接失败');
 }
-function publishHost(event,data,retain=false){
-  if(!mqttClient || !session.code) return;
-  mqttClient.publish(`${TOPIC_PREFIX}/${session.code}/h`,JSON.stringify({event,data}),{qos:0,retain});
-}
-function sendAction(action){
-  if(!mqttClient || !session.code) return toast('尚未连接到房间');
-  mqttClient.publish(`${TOPIC_PREFIX}/${session.code}/c`,JSON.stringify({pid,...action}),{qos:0});
-}
+function publishHost(event,data,retain=false){if(mqttClient&&session.code)mqttClient.publish(`${TOPIC_PREFIX}/${session.code}/h`,JSON.stringify({event,data}),{qos:0,retain})}
+function sendAction(action){if(!mqttClient)return toast('尚未连接房间');mqttClient.publish(`${TOPIC_PREFIX}/${session.code}/c`,JSON.stringify({pid,...action}),{qos:0})}
 
-/* ============ 房主端游戏逻辑 ============ */
-function createHostGame(code, host){
-  const g={
-    code,hostId:pid,status:'lobby',players:[host],round:0,deadline:0,
-    monster:makeMonster(1),teamHp:110,maxTeamHp:110,questions:[],
-    roundTimer:null,nextTimer:null,lastResults:[],lastTotalDamage:0,lastTeamDamage:0
-  };
-  hostGame=g;
-  return g;
-}
-function publicState(g){
-  return {
-    code:g.code,hostId:g.hostId,status:g.status,round:g.round,deadline:g.deadline,
-    monster:g.monster,teamHp:g.teamHp,maxTeamHp:g.maxTeamHp,
-    lastResults:g.lastResults,lastTotalDamage:g.lastTotalDamage,lastTeamDamage:g.lastTeamDamage,
-    players:g.players.map(publicPlayer)
-  };
-}
-function emitState(g){
-  const s=publicState(g);
-  publishHost('state',s,true);
-  dispatch('state',s);
-}
-function emit(event,data){
-  publishHost(event,data,false);
-  dispatch(event,data);
-}
+function createHostGame(code,host){const g={code,hostId:pid,status:'lobby',players:[host],stage:1,stageRound:0,totalRound:0,deadline:0,boss:bossForStage(1),monster:null,teamHp:116,maxTeamHp:116,guardRounds:0,vulnRounds:0,questions:[],roundTimer:null,phaseTimer:null,lastResults:[],lastTotalDamage:0,lastTeamDamage:0,upgradeOffers:{},upgradeChoices:{}};g.monster=makeMonster(g);g.maxTeamHp=maxShieldFor(g);g.teamHp=g.maxTeamHp;hostGame=g;return g}
+function publicState(g){return {code:g.code,hostId:g.hostId,status:g.status,stage:g.stage,stageRound:g.stageRound,totalRound:g.totalRound,deadline:g.deadline,boss:{name:g.boss.name,place:g.boss.place,icon:g.boss.icon},monster:g.monster,teamHp:g.teamHp,maxTeamHp:g.maxTeamHp,guardRounds:g.guardRounds,vulnRounds:g.vulnRounds,lastResults:g.lastResults,lastTotalDamage:g.lastTotalDamage,lastTeamDamage:g.lastTeamDamage,upgradeOffers:g.upgradeOffers,upgradeChoices:g.upgradeChoices,players:g.players.map(publicPlayer)}}
+function emitState(g){const s=publicState(g);publishHost('state',s,true);dispatch('state',s)}
+function emit(event,data){publishHost(event,data,false);dispatch(event,data)}
 function findPlayer(g,id){return g.players.find(p=>p.id===id)}
+function clearTimers(g){clearTimeout(g.roundTimer);clearTimeout(g.phaseTimer)}
 function resetGame(g){
-  clearTimeout(g.roundTimer); clearTimeout(g.nextTimer);
-  g.status='lobby';g.round=0;g.deadline=0;g.questions=[];g.lastResults=[];g.lastTotalDamage=0;g.lastTeamDamage=0;
-  const n=g.players.length;
-  g.monster=makeMonster(n);g.maxTeamHp=80+n*30;g.teamHp=g.maxTeamHp;
-  g.players.forEach(p=>Object.assign(p,{damage:0,score:0,correct:0,wrong:0,timeout:0,combo:0,bestCombo:0,lastTargetId:null}));
+  clearTimers(g);Object.assign(g,{status:'lobby',stage:1,stageRound:0,totalRound:0,deadline:0,guardRounds:0,vulnRounds:0,questions:[],lastResults:[],lastTotalDamage:0,lastTeamDamage:0,upgradeOffers:{},upgradeChoices:{}});
+  g.boss=bossForStage(1);g.monster=makeMonster(g);g.maxTeamHp=maxShieldFor(g);g.teamHp=g.maxTeamHp;
+  g.players.forEach(p=>Object.assign(p,{damage:0,score:0,correct:0,wrong:0,timeout:0,combo:0,bestCombo:0,lastTargetId:null,energy:0,skillUses:0,empowered:false,upgrades:{},mods:{damageMult:0,crit:0,speedCap:0,comboCap:0,reduce:0,heal:0,energyGain:0}}));
 }
-function startGame(g){
-  resetGame(g);g.status='playing';AudioEngine.sfx('start');startRound(g);
-}
+function startGame(g){resetGame(g);g.status='playing';AudioEngine.sfx('start');startRound(g)}
 function startRound(g){
-  if(g.status!=='playing' && g.status!=='round_result')return;
-  g.status='playing';
-  g.round+=1;g.deadline=Date.now()+ROUND_TIME;g.questions=[];g.lastResults=[];g.lastTotalDamage=0;g.lastTeamDamage=0;
+  if(!['playing','round_result'].includes(g.status))return;
+  g.status='playing';g.stageRound+=1;g.totalRound+=1;g.deadline=Date.now()+ROUND_TIME;g.questions=[];g.lastResults=[];g.lastTotalDamage=0;g.lastTeamDamage=0;
   emitState(g);
   g.players.forEach(player=>{
-    const pool=HERBS.filter(h=>h.id!==player.lastTargetId);
-    const target=pool[Math.floor(Math.random()*pool.length)];
-    player.lastTargetId=target.id;
-    const options=shuffle([target,...shuffle(HERBS.filter(h=>h.id!==target.id)).slice(0,3)])
-      .map(h=>({id:h.id,name:h.name}));
-    const qid=`${g.round}-${player.id}-${target.id}-${Math.random().toString(36).slice(2,6)}`;
+    const pool=HERBS.filter(h=>h.id!==player.lastTargetId),target=pool[Math.floor(Math.random()*pool.length)];player.lastTargetId=target.id;
+    const options=shuffle([target,...shuffle(HERBS.filter(h=>h.id!==target.id)).slice(0,3)]).map(h=>({id:h.id,name:h.name}));
+    const qid=`${g.totalRound}-${player.id}-${target.id}-${Math.random().toString(36).slice(2,6)}`;
     g.questions.push({qid,pid:player.id,targetId:target.id,options,startedAt:Date.now(),answered:false});
-    emit('question',{qid,pid:player.id,round:g.round,deadline:g.deadline,image:target.image,options});
+    emit('question',{qid,pid:player.id,round:g.totalRound,deadline:g.deadline,image:target.image,options});
   });
-  clearTimeout(g.roundTimer);
-  g.roundTimer=setTimeout(()=>resolveRound(g),ROUND_TIME+350);
+  clearTimeout(g.roundTimer);g.roundTimer=setTimeout(()=>resolveRound(g),ROUND_TIME+450);
 }
+function incomingDamage(g,p,timeout){let d=(timeout?4:6)*g.boss.dmgMul*(1-(p.mods.reduce||0));if(g.guardRounds>0)d*=.5;return Math.max(1,Math.round(d))}
 function answerQuestion(g,playerId,qid,answerId){
-  if(g.status!=='playing')return;
-  const q=g.questions.find(x=>x.pid===playerId);
-  const player=findPlayer(g,playerId);
-  if(!q||q.qid!==qid||q.answered||!player)return;
-  const now=Date.now(), elapsed=Math.max(0,now-q.startedAt), inTime=now<=g.deadline;
-  const correct=inTime&&Number(answerId)===q.targetId;
+  if(g.status!=='playing')return;const q=g.questions.find(x=>x.pid===playerId),p=findPlayer(g,playerId);if(!q||q.qid!==qid||q.answered||!p)return;
+  const now=Date.now(),elapsed=Math.max(0,now-q.startedAt),inTime=now<=g.deadline,correct=inTime&&Number(answerId)===q.targetId;
   q.answered=true;q.answerId=Number(answerId);q.elapsed=elapsed;q.correct=correct;
-  const target=HERBS.find(h=>h.id===q.targetId);
-  const chosen=HERBS.find(h=>h.id===Number(answerId));
-  let damage=0,speedBonus=0,comboBonus=0;
+  const target=HERBS.find(h=>h.id===q.targetId),chosen=HERBS.find(h=>h.id===Number(answerId));
+  let damage=0,speedBonus=0,comboBonus=0,crit=false,healed=0,teamDamage=0;
   if(correct){
     const ratio=Math.max(0,Math.min(1,(g.deadline-now)/ROUND_TIME));
-    speedBonus=Math.round(ratio*8);
-    player.combo+=1;player.bestCombo=Math.max(player.bestCombo,player.combo);
-    comboBonus=Math.min(player.combo-1,5);
-    damage=8+speedBonus+comboBonus;
-    player.correct+=1;player.damage+=damage;
-    player.score+=damage+Math.max(0,Math.round((ROUND_TIME-elapsed)/1000));
+    speedBonus=Math.round(ratio*(8+p.mods.speedCap));p.combo+=1;p.bestCombo=Math.max(p.bestCombo,p.combo);comboBonus=Math.min(p.combo-1,5+p.mods.comboCap);
+    damage=(8+speedBonus+comboBonus)*(1+p.mods.damageMult);
+    crit=Math.random()<(p.mods.crit+(p.avatar==='sword'?.15:0));if(crit)damage*=1.8;
+    if(p.empowered){damage*=2;p.empowered=false;crit=true}
+    if(g.vulnRounds>0)damage*=1.25;
+    damage=Math.round(damage);p.correct+=1;p.damage+=damage;p.score+=damage+Math.max(0,Math.round((ROUND_TIME-elapsed)/1000));
+    p.energy=Math.min(100,p.energy+20*(1+p.mods.energyGain)+(crit?3:0));
+    if(p.mods.heal>0){const before=g.teamHp;g.teamHp=Math.min(g.maxTeamHp,g.teamHp+p.mods.heal);healed=g.teamHp-before}
   }else{
-    player.combo=0;
-    if(inTime)player.wrong+=1;else player.timeout+=1;
+    p.combo=0;if(inTime)p.wrong+=1;else p.timeout+=1;teamDamage=incomingDamage(g,p,!inTime);p.energy=Math.min(100,p.energy+4);
   }
-  q.result={targetId:q.targetId,correct,timeout:!inTime,damage,elapsed,speedBonus,comboBonus,combo:player.combo,chosenName:chosen?chosen.name:'超时未答',correctName:target.name,image:target.image};
+  q.teamDamage=teamDamage;
+  q.result={targetId:q.targetId,correct,timeout:!inTime,damage,elapsed,speedBonus,comboBonus,combo:p.combo,crit,healed,energy:Math.round(p.energy),teamDamage,chosenName:chosen?chosen.name:'超时未答',correctName:target.name,image:target.image};
   emit('answer_result',{pid:playerId,...q.result});
-  if(g.questions.every(x=>x.answered)){
-    clearTimeout(g.roundTimer);
-    setTimeout(()=>resolveRound(g),420);
-  }
+  if(g.questions.every(x=>x.answered)){clearTimeout(g.roundTimer);g.phaseTimer=setTimeout(()=>resolveRound(g),430)}
 }
 function resolveRound(g){
-  if(g.status!=='playing')return;
-  clearTimeout(g.roundTimer);
+  if(g.status!=='playing')return;clearTimeout(g.roundTimer);clearTimeout(g.phaseTimer);
   const results=[];let totalDamage=0,teamDamage=0;
-  g.players.forEach(player=>{
-    let q=g.questions.find(x=>x.pid===player.id);
-    if(!q){q={answered:true,correct:false,timeout:true,targetId:player.lastTargetId,elapsed:ROUND_TIME,result:{}}}
+  g.players.forEach(p=>{
+    let q=g.questions.find(x=>x.pid===p.id);
+    if(!q){q={answered:false,targetId:p.lastTargetId,result:{}}}
     if(!q.answered){
-      q.answered=true;q.correct=false;q.timeout=true;q.elapsed=ROUND_TIME;player.combo=0;player.timeout+=1;
+      q.answered=true;q.correct=false;q.timeout=true;q.elapsed=ROUND_TIME;p.combo=0;p.timeout+=1;q.teamDamage=incomingDamage(g,p,true);
       const target=HERBS.find(h=>h.id===q.targetId);
-      q.result={targetId:q.targetId,correct:false,timeout:true,damage:0,elapsed:ROUND_TIME,chosenName:'超时未答',correctName:target?target.name:'',image:target?target.image:''};
-      emit('answer_result',{pid:player.id,...q.result});
+      q.result={targetId:q.targetId,correct:false,timeout:true,damage:0,elapsed:ROUND_TIME,chosenName:'超时未答',correctName:target?target.name:'',image:target?target.image:'',teamDamage:q.teamDamage};
+      emit('answer_result',{pid:p.id,...q.result});
     }
-    const r=q.result||{};
-    if(!q.correct)teamDamage+=q.timeout?4:6;
-    totalDamage+=r.damage||0;
-    results.push({playerId:player.id,name:player.name,avatar:player.avatar,correct:!!q.correct,timeout:!!q.timeout,damage:r.damage||0,elapsed:r.elapsed||ROUND_TIME,combo:player.combo,chosenName:r.chosenName||'',correctName:r.correctName||''});
+    const r=q.result||{};teamDamage+=q.teamDamage||r.teamDamage||0;totalDamage+=r.damage||0;
+    results.push({playerId:p.id,name:p.name,avatar:p.avatar,correct:!!q.correct,timeout:!!q.timeout,damage:r.damage||0,elapsed:r.elapsed||ROUND_TIME,combo:p.combo,crit:r.correct&&r.crit,chosenName:r.chosenName||'',correctName:r.correctName||''});
   });
   g.lastResults=results;g.lastTotalDamage=totalDamage;g.lastTeamDamage=teamDamage;
-  g.monster.hp=Math.max(0,g.monster.hp-totalDamage);
-  g.teamHp=Math.max(0,g.teamHp-teamDamage);
-  g.status='round_result';g.deadline=0;
-  emitState(g);
-  emit('round_result',{round:g.round,results,totalDamage,teamDamage,monsterHp:g.monster.hp,teamHp:g.teamHp});
-  if(g.monster.hp<=0) g.nextTimer=setTimeout(()=>finishGame(g,true),3300);
-  else if(g.teamHp<=0) g.nextTimer=setTimeout(()=>finishGame(g,false),3300);
-  else g.nextTimer=setTimeout(()=>startRound(g),4300);
+  g.monster.hp=Math.max(0,g.monster.hp-totalDamage);g.teamHp=Math.max(0,g.teamHp-teamDamage);
+  if(g.guardRounds>0)g.guardRounds-=1;if(g.vulnRounds>0)g.vulnRounds-=1;
+  g.status='round_result';g.deadline=0;emitState(g);
+  emit('round_result',{round:g.totalRound,stageRound:g.stageRound,results,totalDamage,teamDamage,monsterHp:g.monster.hp,teamHp:g.teamHp});
+  if(g.monster.hp<=0)g.phaseTimer=setTimeout(()=>defeatBoss(g),2800);
+  else if(g.teamHp<=0)g.phaseTimer=setTimeout(()=>finishGame(g),2800);
+  else g.phaseTimer=setTimeout(()=>startRound(g),4200);
 }
-function finishGame(g,victory){
-  clearTimeout(g.nextTimer);
-  g.status='finished';g.deadline=0;
-  const ranking=g.players.map(publicPlayer).sort((a,b)=>b.damage-a.damage||b.correct-a.correct||b.bestCombo-a.bestCombo);
-  emitState(g);
-  emit('game_over',{victory,round:g.round,ranking,mvp:ranking[0]||null});
+function skillDamage(g,p,base){return Math.round((base+g.stage*6+p.damage*.06)*(1+p.mods.damageMult))}
+function useSkill(g,playerId){
+  if(!g||!['playing'].includes(g.status))return;const p=findPlayer(g,playerId);if(!p||p.energy<100)return;
+  p.energy=0;p.skillUses=(p.skillUses||0)+1;const c=CLASS_INFO[p.avatar];
+  const fx={pid:p.id,name:p.name,avatar:p.avatar,kind:p.avatar,skill:c.skill.name,text:'',damage:0,heal:0};
+  if(p.avatar==='sword'){fx.damage=skillDamage(g,p,24);p.empowered=true;fx.text=`${c.skill.name}：斩击 ${fx.damage}，下次答题强化！`;g.monster.hp=Math.max(0,g.monster.hp-fx.damage)}
+  if(p.avatar==='herb'){fx.heal=Math.round(24+g.stage*5+g.players.length*3);const before=g.teamHp;g.teamHp=Math.min(g.maxTeamHp,g.teamHp+fx.heal);fx.heal=g.teamHp-before;fx.text=`${c.skill.name}：护盾恢复 ${fx.heal}！`}
+  if(p.avatar==='talisman'){fx.damage=skillDamage(g,p,17);g.vulnRounds=2;fx.text=`${c.skill.name}：雷符 ${fx.damage}，BOSS进入易伤！`;g.monster.hp=Math.max(0,g.monster.hp-fx.damage)}
+  if(p.avatar==='shield'){g.guardRounds=2;fx.heal=Math.round(8+g.stage*2);const before=g.teamHp;g.teamHp=Math.min(g.maxTeamHp,g.teamHp+fx.heal);fx.heal=g.teamHp-before;fx.text=`${c.skill.name}：2轮减伤，恢复 ${fx.heal}！`}
+  emitState(g);emit('skill_fx',fx);AudioEngine.sfx(p.avatar==='herb'||p.avatar==='shield'?'heal':'skill');
+  if(g.monster.hp<=0){clearTimeout(g.roundTimer);clearTimeout(g.phaseTimer);g.phaseTimer=setTimeout(()=>resolveRound(g),700)}
+}
+function randomUpgrades(){return shuffle(UPGRADES).slice(0,3).map(u=>u.id)}
+function defeatBoss(g){
+  clearTimers(g);g.status='upgrade';g.deadline=0;g.guardRounds=0;g.vulnRounds=0;
+  g.teamHp=Math.min(g.maxTeamHp,g.teamHp+Math.round(g.maxTeamHp*.25));
+  g.upgradeOffers={};g.upgradeChoices={};g.players.forEach(p=>g.upgradeOffers[p.id]=randomUpgrades());
+  AudioEngine.sfx('victory');emitState(g);
+}
+function chooseUpgrade(g,playerId,id){
+  if(g.status!=='upgrade'||g.upgradeChoices[playerId])return;const p=findPlayer(g,playerId);if(!p)return;
+  const offer=g.upgradeOffers[playerId]||[];if(!offer.includes(id))return;
+  const def=UPGRADES.find(u=>u.id===id);if(!def)return;def.apply(g,p);p.upgrades[id]=(p.upgrades[id]||0)+1;g.upgradeChoices[playerId]=id;
+  AudioEngine.sfx('join');emitState(g);
+  if(g.players.every(x=>g.upgradeChoices[x.id]))g.phaseTimer=setTimeout(()=>nextStage(g),1300);
+}
+function nextStage(g){
+  g.stage+=1;g.stageRound=0;g.boss=bossForStage(g.stage);g.monster=makeMonster(g);g.maxTeamHp+=10;g.teamHp=Math.min(g.maxTeamHp,g.teamHp+Math.round(g.maxTeamHp*.3));
+  g.guardRounds=0;g.vulnRounds=0;g.upgradeOffers={};g.upgradeChoices={};g.status='playing';startRound(g);
+}
+function finishGame(g){
+  clearTimers(g);g.status='finished';g.deadline=0;const ranking=g.players.map(publicPlayer).sort((a,b)=>b.damage-a.damage||b.correct-a.correct||b.bestCombo-a.bestCombo);
+  emitState(g);emit('game_over',{stage:g.stage,round:g.totalRound,ranking,mvp:ranking[0]||null});
 }
 function handleAction(msg){
   const g=hostGame;if(!g||!msg.pid)return;
   if(msg.type==='join'){
-    if(g.status!=='lobby' && !findPlayer(g,msg.pid))return;
-    let p=findPlayer(g,msg.pid);
-    if(!p){
-      if(g.players.length>=4)return;
-      p=makePlayer(msg.pid,msg.name,msg.avatar);g.players.push(p);
-    }else{
-      p.name=msg.name||p.name;p.avatar=msg.avatar||p.avatar;p.connected=true;
-    }
+    if(g.status!=='lobby'&&!findPlayer(g,msg.pid))return;let p=findPlayer(g,msg.pid);
+    if(!p){if(g.players.length>=4)return;p=makePlayer(msg.pid,msg.name,msg.avatar);g.players.push(p)}else{p.name=msg.name||p.name;p.avatar=msg.avatar||p.avatar;p.connected=true}
     emitState(g);
   }
-  if(msg.type==='start' && msg.pid===g.hostId && g.status==='lobby') startGame(g);
-  if(msg.type==='answer') answerQuestion(g,msg.pid,msg.qid,msg.answerId);
-  if(msg.type==='back-lobby' && msg.pid===g.hostId){resetGame(g);emitState(g)}
+  if(msg.type==='start'&&msg.pid===g.hostId&&g.status==='lobby')startGame(g);
+  if(msg.type==='answer')answerQuestion(g,msg.pid,msg.qid,msg.answerId);
+  if(msg.type==='skill')useSkill(g,msg.pid);
+  if(msg.type==='upgrade')chooseUpgrade(g,msg.pid,msg.upgradeId);
+  if(msg.type==='back-lobby'&&msg.pid===g.hostId){resetGame(g);emitState(g)}
 }
 
-/* ============ 页面事件渲染 ============ */
 function dispatch(event,data){
   if(event==='state')applyState(data);
-  if(event==='question' && data.pid===pid)showQuestion(data);
-  if(event==='answer_result' && data.pid===pid)showAnswerResult(data);
+  if(event==='question'&&data.pid===pid)showQuestion(data);
+  if(event==='answer_result'&&data.pid===pid)showAnswerResult(data);
   if(event==='round_result')showRoundResult(data);
+  if(event==='skill_fx')showSkillFx(data);
   if(event==='game_over')showGameOver(data);
 }
 function applyState(s){
   if(joinTimer){clearInterval(joinTimer);joinTimer=null}
-  const previousPlayers=session.state?.players?.length||0;
-  session.state=s;session.code=s.code||session.code;
-  if(s.status==='lobby'){
-    if(previousPlayers>0&&s.players.length>previousPlayers)AudioEngine.sfx('join');
-    renderLobby(s);showScreen('lobby');
-  }
-  if(s.status==='playing'||s.status==='round_result'){renderHUD(s);renderTeamStrip(s);showScreen('battle')}
+  const prev=session.state?.players?.length||0;session.state=s;session.code=s.code||session.code;
+  if(s.status==='lobby'){if(prev>0&&s.players.length>prev)AudioEngine.sfx('join');renderLobby(s);showScreen('lobby')}
+  if(['playing','round_result'].includes(s.status)){renderHUD(s);renderTeamStrip(s);showScreen('battle')}
+  if(s.status==='upgrade'){renderUpgrade(s);showScreen('upgrade')}
   if(s.status==='finished'){renderResultFromState(s);showScreen('result')}
 }
 function isHost(){return session.state&&session.state.hostId===pid}
 function renderLobby(s){
-  $('roomCode').textContent=s.code;
-  $('startBtn').classList.toggle('hidden',!isHost());
-  $('backLobbyBtn')?.classList.toggle('hidden',!isHost());
-  $('lobbyHint').textContent=isHost()?'你是房主，人齐后即可开始；房主页面请保持在前台。':'等待房主开始试炼……';
-  $('lobbyPlayers').innerHTML=s.players.map(p=>`
-    <div class="player-row">${avatarHTML(p)}
-      <div class="player-name">${escapeHtml(p.name)}${p.id===pid?'（我）':''}</div>
-      ${p.id===s.hostId?'<span class="host-tag">房主</span>':''}
-    </div>`).join('');
+  $('roomCode').textContent=s.code;$('startBtn').classList.toggle('hidden',!isHost());
+  $('lobbyHint').textContent=isHost()?'你是房主，人齐后开始；房主页面请保持在前台。':'等待房主开始试炼……';
+  $('lobbyPlayers').innerHTML=s.players.map(p=>`<div class="player-row">${avatarHTML(p)}<div class="player-name">${escapeHtml(p.name)}${p.id===pid?'（我）':''}</div>${p.id===s.hostId?'<span class="host-tag">房主</span>':''}</div>`).join('');
 }
 function renderHUD(s){
-  $('monsterName').textContent=`${s.monster.name} · 第${s.round}轮`;
-  $('monsterHpText').textContent=`${s.monster.hp}/${s.monster.maxHp}`;
-  $('monsterHpBar').style.width=`${s.monster.hp/s.monster.maxHp*100}%`;
-  $('teamHpText').textContent=`${s.teamHp}/${s.maxTeamHp}`;
-  $('teamHpBar').style.width=`${s.teamHp/s.maxTeamHp*100}%`;
-  $('roundBanner').textContent=`第 ${s.round} 轮`;
+  $('monsterName').textContent=`${s.monster.icon||'👾'} ${s.monster.name} · 第${s.stage}关`;
+  $('monsterHpText').textContent=`${s.monster.hp}/${s.monster.maxHp}`;$('monsterHpBar').style.width=`${s.monster.hp/s.monster.maxHp*100}%`;
+  $('teamHpText').textContent=`${s.teamHp}/${s.maxTeamHp}`;$('teamHpBar').style.width=`${s.teamHp/s.maxTeamHp*100}%`;
+  $('roundBanner').textContent=`${s.boss.place||''} · 第${s.stageRound}轮`;
+  const me=s.players.find(p=>p.id===pid);
+  const pills=[];if(s.guardRounds>0)pills.push(`<span class="buff-pill shield">🛡️ 减伤${s.guardRounds}轮</span>`);if(s.vulnRounds>0)pills.push(`<span class="buff-pill vuln">🔮 BOSS易伤${s.vulnRounds}轮</span>`);if(me&&me.empowered)pills.push('<span class="buff-pill charge">⚔️ 强化一击</span>');
+  $('buffRow').innerHTML=pills.join('');
+  renderSkill(me);renderBoss(s.monster);
 }
-function renderTeamStrip(s){
-  $('teamStrip').innerHTML=s.players.map(p=>`<div class="mini-player">${avatarHTML(p)}<span>${escapeHtml(p.name)}</span><span>${p.damage}</span></div>`).join('');
+function renderSkill(me){
+  if(!me)return;const info=CLASS_INFO[me.avatar]||CLASS_INFO.sword,ready=me.energy>=100;
+  $('skillName').textContent=info.skill.name;$('skillMeta').textContent=info.skill.desc;$('skillIcon').textContent=info.skill.icon;$('skillCost').textContent=`${me.energy}%`;
+  $('skillBtn').disabled=!ready||session.state?.status!=='playing';$('skillBtn').classList.toggle('ready',ready&&session.state?.status==='playing');
 }
-function monsterSVG(){
+function renderTeamStrip(s){$('teamStrip').innerHTML=s.players.map(p=>`<div class="mini-player">${avatarHTML(p)}<span>${escapeHtml(p.name)}</span><span>${p.damage}</span></div>`).join('')}
+function monsterSVG(c){
   const map=["....PP....PP....","...PPPP..PPPP...","..PPPPPPPPPPPP..",".PPPPPPPPPPPPPP.","PPPPPPPPPPPPPPPP","PPWPPPPPPPPPPWPP","PWWWPPPPPPPPWWWP","PPWPPKKPPKKPPWPP","PPPPKKKKKKKKPPPP","PPPPPKKKKKKPPPPP",".PPPPPPPPPPPPPP.","..GGPPPPPPPPGG..","...GGPPPPPPGG...","....PPPPPPPP....",".....PPPPPP.....","................"];
-  const colors={P:'#7b3fa0',W:'#f7e7bd',K:'#241029',G:'#72d36b'};let rects='';
-  map.forEach((row,y)=>[...row].forEach((c,x)=>{if(colors[c])rects+=`<rect x="${x}" y="${y}" width="1.04" height="1.04" fill="${colors[c]}"/>`}));
+  const colors={P:c?.P||'#7b3fa0',W:'#f7e7bd',K:'#241029',G:c?.G||'#72d36b'};let rects='';
+  map.forEach((row,y)=>[...row].forEach((ch,x)=>{if(colors[ch])rects+=`<rect x="${x}" y="${y}" width="1.04" height="1.04" fill="${colors[ch]}"/>`}));
   return `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" width="100%" height="100%">${rects}</svg>`;
 }
-$('monsterSprite').innerHTML=monsterSVG();
+function renderBoss(m){const key=`${m.name}-${m.colors?.P}-${m.colors?.G}`;if(key===renderedBossKey)return;renderedBossKey=key;$('monsterSprite').innerHTML=monsterSVG(m.colors)}
 function showQuestion(q){
-  question=q;answered=false;clearInterval(deadlineTimer);
-  $('summaryList').classList.add('hidden');$('summaryList').innerHTML='';
-  $('answerNote').textContent='答对越快，速度加成越高；连对还能提升灵力。';
-  $('quizProgress').textContent='辨认这味药材';
-  $('herbImage').src=q.image;
+  question=q;answered=false;clearInterval(deadlineTimer);$('summaryList').classList.add('hidden');$('summaryList').innerHTML='';
+  $('answerNote').textContent='答对越快伤害越高；技能满后可释放职业技能。';$('quizProgress').textContent='辨认这味药材';$('herbImage').src=q.image;
   $('optionsBox').innerHTML=q.options.map((o,i)=>`<button class="opt" data-id="${o.id}" type="button">${i+1}. ${escapeHtml(o.name)}</button>`).join('');
-  document.querySelectorAll('.opt').forEach(btn=>btn.addEventListener('click',()=>submitAnswer(btn)));
-  updateTimer(q.deadline);deadlineTimer=setInterval(()=>updateTimer(q.deadline),100);
+  document.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>submitAnswer(b)));updateTimer(q.deadline);deadlineTimer=setInterval(()=>updateTimer(q.deadline),100);
 }
-function updateTimer(deadline){
-  const left=Math.max(0,deadline-Date.now());
-  $('timerPill').textContent=`${(left/1000).toFixed(1)}s`;
-  if(left<=0)clearInterval(deadlineTimer);
-}
+function updateTimer(d){const left=Math.max(0,d-Date.now());$('timerPill').textContent=`${(left/1000).toFixed(1)}s`;if(left<=0)clearInterval(deadlineTimer)}
 function submitAnswer(btn){
-  if(!question||answered)return;
-  answered=true;const answerId=Number(btn.dataset.id);
-  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b===btn)b.classList.add('selected')});
-  if((role==='host' || role==='solo') && hostGame){
-    answerQuestion(hostGame,pid,question.qid,answerId);
-  }else{
-    sendAction({type:'answer',qid:question.qid,answerId});
-  }
+  if(!question||answered)return;answered=true;const id=Number(btn.dataset.id);document.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b===btn)b.classList.add('selected')});
+  if((role==='host'||role==='solo')&&hostGame)answerQuestion(hostGame,pid,question.qid,id);else sendAction({type:'answer',qid:question.qid,answerId:id});
 }
 function showAnswerResult(r){
-  clearInterval(deadlineTimer);
-  document.querySelectorAll('.opt').forEach(btn=>{
-    const id=Number(btn.dataset.id);
-    if(id===r.targetId)btn.classList.add('correct');
-    if(btn.classList.contains('selected')&&!r.correct)btn.classList.add('wrong');
-  });
-  if(r.correct){
-    sound('correct');
-    $('answerNote').innerHTML=`答对！造成 <b>${r.damage}</b> 点伤害（速度+${r.speedBonus}，连对+${r.comboBonus}）`;
-    floatDamage(`-${r.damage}`);hitMonster();
-  }else{
-    sound('wrong');
-    $('answerNote').innerHTML=`${r.timeout?'超时':'答错'}，正确答案：<b>${r.correctName}</b>；药王护盾受损。`;
-  }
+  clearInterval(deadlineTimer);document.querySelectorAll('.opt').forEach(btn=>{const id=Number(btn.dataset.id);if(id===r.targetId)btn.classList.add('correct');if(btn.classList.contains('selected')&&!r.correct)btn.classList.add('wrong')});
+  if(r.correct){sound('correct');$('answerNote').innerHTML=`${r.crit?'<b>暴击！</b>':''}答对造成 <b>${r.damage}</b> 伤害（速度+${r.speedBonus}，连对+${r.comboBonus}）${r.healed?`，护盾+${r.healed}`:''}`;floatDamage(`-${r.damage}${r.crit?' 暴击':''}`);hitMonster()}
+  else{sound('wrong');$('answerNote').innerHTML=`${r.timeout?'超时':'答错'}，正确答案：<b>${r.correctName}</b>；护盾 -${r.teamDamage||0}。`}
 }
-function floatDamage(text){
-  const el=document.createElement('div');el.className='float-dmg';el.textContent=text;
-  $('stage').appendChild(el);setTimeout(()=>el.remove(),1000);
-}
+function floatDamage(text){const el=document.createElement('div');el.className='float-dmg';el.textContent=text;$('stage').appendChild(el);setTimeout(()=>el.remove(),1000)}
 function hitMonster(){const m=$('monsterSprite');m.classList.remove('hit');void m.offsetWidth;m.classList.add('hit');sound('hit')}
+function showSkillFx(fx){
+  if(fx.damage>0){floatDamage(`技能 -${fx.damage}`);hitMonster()}
+  if(fx.heal>0)floatDamage(`护盾 +${fx.heal}`);
+  if(fx.pid!==pid)toast(`${escapeHtml(fx.name)}：${fx.text}`);else toast(fx.text);
+}
 function showRoundResult(data){
-  if(session.state){
-    session.state.monster.hp=data.monsterHp;session.state.teamHp=data.teamHp;
-    renderHUD(session.state);
-  }
+  if(session.state){session.state.monster.hp=data.monsterHp;session.state.teamHp=data.teamHp;renderHUD(session.state)}
   if(data.totalDamage>0){floatDamage(`团队 ${data.totalDamage}`);hitMonster()}
   const list=$('summaryList');list.classList.remove('hidden');
-  list.innerHTML=data.results.map(r=>`<div class="summary-row"><span>${avatarHTML(r)} ${escapeHtml(r.name)} ${r.correct?'✅':r.timeout?'⏰':'❌'}</span><b>${r.damage}伤害 · ${(r.elapsed/1000).toFixed(1)}s</b></div>`).join('');
+  list.innerHTML=data.results.map(r=>`<div class="summary-row"><span>${avatarHTML(r)} ${escapeHtml(r.name)} ${r.correct?(r.crit?'💥':'✅'):r.timeout?'⏰':'❌'}</span><b>${r.damage}伤害 · ${(r.elapsed/1000).toFixed(1)}s</b></div>`).join('');
 }
-function configureResultButtons(){
-  const solo=role==='solo';
-  $('backLobbyBtn').classList.toggle('hidden',!isHost());
-  $('backLobbyBtn').textContent=solo?'再来一局':'返回大厅';
-  $('resultHomeBtn').classList.toggle('hidden',!solo);
+function renderUpgrade(s){
+  const chosen=s.upgradeChoices?.[pid],offer=s.upgradeOffers?.[pid]||[];
+  $('upgradeKicker').textContent=`第 ${s.stage} 关 BOSS 已净化`;$('upgradeTitle').textContent='选择本草赐福';
+  if(chosen){const def=UPGRADES.find(u=>u.id===chosen);$('upgradeCards').innerHTML=def?`<div class="upgrade-card selected"><div class="upgrade-icon">${def.icon}</div><div><b>${def.name}</b><span>${def.desc}</span></div></div>`:''}
+  else{$('upgradeCards').innerHTML=offer.map(id=>{const u=UPGRADES.find(x=>x.id===id);return u?`<button class="upgrade-card" data-upgrade="${u.id}" type="button"><div class="upgrade-icon">${u.icon}</div><div><b>${u.name}</b><span>${u.desc}</span></div></button>`:''}).join('');
+    document.querySelectorAll('[data-upgrade]').forEach(btn=>btn.addEventListener('click',()=>chooseUpgradeClient(btn.dataset.upgrade)));
+  }
+  const waiting=s.players.filter(p=>!s.upgradeChoices?.[p.id]).length;
+  $('upgradeWaiting').textContent=chosen?(waiting>0?`已选择，等待 ${waiting} 名队友……`:'正在进入下一关……'):'选择一项强化后继续';
 }
-function showGameOver(data){
-  clearInterval(deadlineTimer);
-  configureResultButtons();
-  renderRanking(data.ranking,data.victory,data.round);showScreen('result');
-  setTimeout(()=>AudioEngine.sfx(data.victory?'victory':'defeat'),180);
+function chooseUpgradeClient(id){if((role==='host'||role==='solo')&&hostGame)chooseUpgrade(hostGame,pid,id);else sendAction({type:'upgrade',upgradeId:id})}
+function configureResultButtons(){const solo=role==='solo';$('backLobbyBtn').classList.toggle('hidden',!isHost());$('backLobbyBtn').textContent=solo?'再来一局':'返回大厅';$('resultHomeBtn').classList.toggle('hidden',!solo)}
+function showGameOver(data){clearInterval(deadlineTimer);configureResultButtons();renderRanking(data.ranking,data.stage);showScreen('result');setTimeout(()=>AudioEngine.sfx('defeat'),180)}
+function renderResultFromState(s){configureResultButtons();renderRanking([...s.players].sort((a,b)=>b.damage-a.damage),s.stage)}
+function renderRanking(ranking,stage){
+  $('resultIcon').textContent='💀';$('resultTitle').textContent='试炼失败';$('resultSub').textContent=`你坚持到了第 ${stage} 关，强化与配合还能再进一步。`;
+  $('rankList').innerHTML=ranking.map((p,i)=>`<div class="rank-row"><div class="rank-no">${i+1}</div>${avatarHTML(p)}<div class="rank-name">${escapeHtml(p.name)}${p.id===pid?'（我）':''}<div class="rank-sub">答对${p.correct} · 最高连对${p.bestCombo} · 技能${p.skillUses||0}次</div></div><div class="rank-dmg">${p.damage}</div></div>`).join('');
 }
-function renderResultFromState(s){
-  configureResultButtons();
-  renderRanking([...s.players].sort((a,b)=>b.damage-a.damage),s.monster.hp<=0,s.round);
-}
-function renderRanking(ranking,victory,round){
-  $('resultIcon').textContent=victory?'🏆':'💀';
-  $('resultTitle').textContent=victory?'净化成功':'试炼失败';
-  $('resultSub').textContent=victory?`第 ${round} 轮击退了蚀药瘴妖！`:'药王护盾耗尽，再和队友试一次吧。';
-  $('rankList').innerHTML=ranking.map((p,i)=>`<div class="rank-row"><div class="rank-no">${i+1}</div>${avatarHTML(p)}<div class="rank-name">${escapeHtml(p.name)}${p.id===pid?'（我）':''}<div class="rank-sub">答对${p.correct} · 连对${p.bestCombo} · 失误${p.wrong+p.timeout}</div></div><div class="rank-dmg">${p.damage}</div></div>`).join('');
-}
-async function requestWakeLock(){
-  try{if('wakeLock' in navigator)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
-}
+async function requestWakeLock(){try{if('wakeLock' in navigator)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestWakeLock()});
 
-/* ============ 按钮 ============ */
-$('soloBtn').addEventListener('click',async()=>{
-  saveProfile();
-  if(!profile.name)return toast('请先输入勇者名号');
-  try{
-    role='solo';session.code='SOLO';
-    const player=makePlayer(pid,profile.name,profile.avatar);
-    createHostGame('SOLO',player);
-    await requestWakeLock();
-    startGame(hostGame);
-  }catch(e){console.error(e);toast('单人模式启动失败，请重试')}
-});
-$('createBtn').addEventListener('click',async()=>{
-  saveProfile();if(!profile.name)return toast('请先输入勇者名号');
-  try{
-    role='host';session.code=genCode();
-    toast('正在连接实时房间……');
-    mqttClient=await connectBroker(session.code,'host');
-    const host=makePlayer(pid,profile.name,profile.avatar);
-    createHostGame(session.code,host);
-    await requestWakeLock();
-    emitState(hostGame);showScreen('lobby');
-  }catch(e){console.error(e);toast('实时服务连接失败，请重试或换网络')}
-});
+$('soloBtn').addEventListener('click',async()=>{saveProfile();if(!profile.name)return toast('请先输入勇者名号');try{role='solo';session.code='SOLO';createHostGame('SOLO',makePlayer(pid,profile.name,profile.avatar));await requestWakeLock();startGame(hostGame)}catch(e){console.error(e);toast('启动失败，请重试')}});
+$('createBtn').addEventListener('click',async()=>{saveProfile();if(!profile.name)return toast('请先输入勇者名号');try{role='host';session.code=genCode();toast('正在连接实时房间……');mqttClient=await connectBroker(session.code,'host');createHostGame(session.code,makePlayer(pid,profile.name,profile.avatar));await requestWakeLock();emitState(hostGame);showScreen('lobby')}catch(e){console.error(e);toast('实时服务连接失败，请换网络重试')}});
 $('joinBtn').addEventListener('click',async()=>{
-  saveProfile();const code=$('codeInput').value.trim().toUpperCase();
-  if(!profile.name)return toast('请先输入勇者名号');
-  if(code.length!==6)return toast('请输入6位房间号');
-  try{
-    role='guest';session.code=code;
-    toast('正在加入房间……');
-    mqttClient=await connectBroker(code,'guest');
-    if(joinTimer)clearInterval(joinTimer);
-    const sendJoin=()=>sendAction({type:'join',name:profile.name,avatar:profile.avatar});
-    sendJoin();joinTimer=setInterval(sendJoin,1400);
-    setTimeout(()=>{if(joinTimer&&!session.state){clearInterval(joinTimer);toast('未找到房间，请核对房号或让房主保持页面')}},12000);
-  }catch(e){console.error(e);toast('实时服务连接失败，请重试或换网络')}
+  saveProfile();const code=$('codeInput').value.trim().toUpperCase();if(!profile.name)return toast('请先输入勇者名号');if(code.length!==6)return toast('请输入6位房间号');
+  try{role='guest';session.code=code;toast('正在加入房间……');mqttClient=await connectBroker(code,'guest');if(joinTimer)clearInterval(joinTimer);const join=()=>sendAction({type:'join',name:profile.name,avatar:profile.avatar});join();joinTimer=setInterval(join,1400);setTimeout(()=>{if(joinTimer&&!session.state){clearInterval(joinTimer);toast('未找到房间，请核对房号或让房主保持页面')}},12000)}catch(e){toast('实时服务连接失败，请换网络重试')}
 });
 $('startBtn').addEventListener('click',()=>{if(role==='host'&&hostGame)startGame(hostGame)});
-$('copyCodeBtn').addEventListener('click',async()=>{
-  const url=`${location.origin}${location.pathname}?room=${session.code}`;
-  try{await navigator.clipboard.writeText(url);toast('邀请链接已复制，发给队友即可')}catch(e){toast(`房间号：${session.code}`)}
-});
-$('shareBtn').addEventListener('click',async()=>{
-  const url=`${location.origin}${location.pathname}?room=${session.code}`;
-  const text=`来《本草勇者传》合作答题！点链接直接加入：${url}（房号 ${session.code}）`;
-  if(navigator.share){try{await navigator.share({text,url})}catch(e){}}
-  else{try{await navigator.clipboard.writeText(text);toast('邀请信息已复制')}catch(e){toast(text)}}
-});
+$('skillBtn').addEventListener('click',()=>{if((role==='host'||role==='solo')&&hostGame)useSkill(hostGame,pid);else sendAction({type:'skill'})});
+$('copyCodeBtn').addEventListener('click',async()=>{const url=`${location.origin}${location.pathname}?room=${session.code}`;try{await navigator.clipboard.writeText(url);toast('邀请链接已复制')}catch(e){toast(`房间号：${session.code}`)}});
+$('shareBtn').addEventListener('click',async()=>{const url=`${location.origin}${location.pathname}?room=${session.code}`;const text=`来《本草勇者传》挑战多BOSS和职业技能！${url}（房号 ${session.code}）`;if(navigator.share){try{await navigator.share({text,url})}catch(e){}}else{try{await navigator.clipboard.writeText(text);toast('邀请信息已复制')}catch(e){toast(text)}}});
 $('leaveLobbyBtn').addEventListener('click',()=>{if(mqttClient)try{mqttClient.end(true)}catch(e){};location.reload()});
-$('backLobbyBtn').addEventListener('click',()=>{
-  if(role==='solo'&&hostGame){startGame(hostGame)}
-  else if(role==='host'&&hostGame){resetGame(hostGame);emitState(hostGame)}
-  else sendAction({type:'back-lobby'});
-});
+$('backLobbyBtn').addEventListener('click',()=>{if(role==='solo'&&hostGame)startGame(hostGame);else if(role==='host'&&hostGame){resetGame(hostGame);emitState(hostGame)}else sendAction({type:'back-lobby'})});
 $('resultHomeBtn').addEventListener('click',()=>location.reload());
 
 const imgViewer=$('imgViewer');
-function closeImageViewer(){imgViewer.classList.add('hidden')}
-$('herbImage').addEventListener('click',()=>{
-  $('viewerImage').src=$('herbImage').currentSrc||$('herbImage').src;
-  imgViewer.classList.remove('hidden');
-});
-$('viewerClose').addEventListener('click',closeImageViewer);
-imgViewer.addEventListener('click',event=>{if(event.target===imgViewer)closeImageViewer()});
+$('herbImage').addEventListener('click',()=>{$('viewerImage').src=$('herbImage').currentSrc||$('herbImage').src;imgViewer.classList.remove('hidden')});
+$('viewerClose').addEventListener('click',()=>imgViewer.classList.add('hidden'));
+imgViewer.addEventListener('click',e=>{if(e.target===imgViewer)imgViewer.classList.add('hidden')});
 
-const audioFab=document.createElement('button');
-audioFab.type='button';audioFab.className='audio-fab';audioFab.setAttribute('aria-label','开关音乐和音效');
-const renderAudioFab=()=>{audioFab.textContent=AudioEngine.muted?'🔇':'🔊'};
-audioFab.addEventListener('click',event=>{
-  event.preventDefault();event.stopPropagation();
-  AudioEngine.setMuted(!AudioEngine.muted);
-  renderAudioFab();
-  if(!AudioEngine.muted)AudioEngine.sfx('join');
-});
-document.body.appendChild(audioFab);
-renderAudioFab();
-document.addEventListener('pointerdown',()=>AudioEngine.unlock(),{once:true});
-
+const audioFab=document.createElement('button');audioFab.type='button';audioFab.className='audio-fab';audioFab.setAttribute('aria-label','声音开关');
+const renderFab=()=>{audioFab.textContent=AudioEngine.muted?'🔇':'🔊'};
+audioFab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();AudioEngine.setMuted(!AudioEngine.muted);renderFab();if(!AudioEngine.muted)AudioEngine.sfx('join')});
+document.body.appendChild(audioFab);renderFab();document.addEventListener('pointerdown',()=>AudioEngine.unlock(),{once:true});
 showScreen('home');
 
 </script>
