@@ -56,21 +56,51 @@ const HEROES = {
 };
 
 const BOSSES = [
-  {id:1,name:'蚀药瘴妖',place:'第一章 · 药王谷',type:'miasma',hp:150,atk:13,
-    intro:'由变质药气与黑雾凝成的小妖，盘踞在药王谷山门。',
-    attackLine:'瘴妖扬起黑色药雾，腐苦味扑面而来！'},
-  {id:2,name:'枯叶药傀',place:'第二章 · 百草森林',type:'puppet',hp:235,atk:17,
+  {id:1,name:'蚀药瘴妖',place:'第一章 · 药王谷',type:'miasma',sprite:{sheet:'monsters',row:6},hp:150,atk:13,
+    intro:'由变质药气与黑雾凝成的妖物，盘踞在药王谷山门。',
+    attackLine:'瘴妖扬起黑色药雾，腐苦味扑面而来！',
+    phases:[{at:.5,name:'瘴气暴走',atkMult:1.14,line:'药核剧烈跳动，瘴气化作尖刺！'}]},
+  {id:2,name:'枯叶药傀',place:'第二章 · 百草森林',type:'puppet',sprite:{sheet:'monsters',row:10},hp:235,atk:17,
     intro:'曾守护药田的木傀被魔气侵蚀，枯叶下仍残留着旧日药香。',
-    attackLine:'药傀挥动枯藤，地面裂开交错的根须！'},
-  {id:3,name:'寒髓冰魈',place:'第三章 · 千年雪岭',type:'ice',hp:330,atk:22,
+    attackLine:'药傀挥动枯藤，地面裂开交错的根须！',
+    phases:[{at:.55,name:'枯藤狂舞',atkMult:1.13,line:'无数根须破地而出，枯叶如刀旋转。'},{at:.22,name:'残木死战',atkMult:1.18,line:'药傀胸口的旧药印亮起，行动变得更加沉重凶狠。'}]},
+  {id:3,name:'寒髓冰魈',place:'第三章 · 千年雪岭',type:'ice',sprite:{sheet:'monsters',row:9},hp:330,atk:22,
     intro:'雪岭中的寒气与毒瘴结合，冰晶里封着被冻住的药草。',
-    attackLine:'冰魈长啸，雪粒像银针一样席卷而来！'},
-  {id:4,name:'丹炉炎魔',place:'第四章 · 赤焰丹遗迹',type:'furnace',hp:445,atk:27,
+    attackLine:'冰魈长啸，雪粒像银针一样席卷而来！',
+    phases:[{at:.5,name:'寒潮领域',atkMult:1.15,line:'温度骤降，冰魈的轮廓被暴风雪放大。'},{at:.22,name:'冰魄爆裂',atkMult:1.2,line:'它将封在体内的寒髓全部点燃，冰晶四处炸裂。'}]},
+  {id:4,name:'丹炉炎魔',place:'第四章 · 赤焰丹遗迹',type:'furnace',sprite:{sheet:'monsters',row:12},hp:445,atk:27,
     intro:'失控丹火化成的炎魔，炉中还烧着未能成丹的药材。',
-    attackLine:'炎魔掀开炉盖，赤红丹火冲天而起！'},
-  {id:5,name:'蚀药之主',place:'终章 · 魔王城',type:'demon',hp:610,atk:33,
+    attackLine:'炎魔掀开炉盖，赤红丹火冲天而起！',
+    phases:[{at:.55,name:'百药焚炉',atkMult:1.16,line:'丹炉中传出药材爆裂声，火浪一层高过一层。'},{at:.22,name:'炎魔崩炉',atkMult:1.22,line:'炉壁裂开，白热火焰化作巨兽虚影扑来。'}]},
+  {id:5,name:'蚀药之主',place:'终章 · 魔王城',type:'demon',sprite:{sheet:'monsters',row:11},hp:610,atk:33,
     intro:'冲破封印的魔王。它曾是司掌药籍的仙官，如今相信只有夺走百草，才能终结疾病与死亡。',
-    attackLine:'蚀药之主展开黑金色的药典，瘴气化作巨浪压下！'}
+    attackLine:'蚀药之主展开黑金色的药典，瘴气化作巨浪压下！',
+    phases:[{at:.66,name:'药典崩解',atkMult:1.14,line:'黑金色药页飞舞，魔王的声音在大殿中层层回响。'},{at:.33,name:'蚀药真身',atkMult:1.2,line:'王冠裂开，它终于释放出被封印的魔龙药核。'}],
+    revive:{name:'蚀药魔龙·终焉形态',type:'dragon',sprite:{sheet:'monsters',row:12},hp:.58,atkMult:1.18,line:'药籍与瘴气凝成魔龙，第二条生命从黑火中苏醒！'}}
+];
+
+// 每章 BOSS 前的普通怪与精英怪；row 对应开源像素精灵表行号
+const ENCOUNTERS = [
+  [
+    {kind:'mob',name:'迷药雾灵',type:'miasma',sprite:{sheet:'monsters',row:7},hp:62,atk:9,spirit:20,potionChance:.18},
+    {kind:'elite',name:'乱方妖道',type:'cultist',sprite:{sheet:'monsters',row:3},hp:112,atk:12,spirit:60,potionChance:1,atkBonus:1}
+  ],
+  [
+    {kind:'mob',name:'枯叶药菌',type:'forest',sprite:{sheet:'monsters',row:8},hp:88,atk:12,spirit:28,potionChance:.2},
+    {kind:'elite',name:'腐根行尸',type:'puppet',sprite:{sheet:'monsters',row:2},hp:158,atk:15,spirit:75,potionChance:1,atkBonus:1}
+  ],
+  [
+    {kind:'mob',name:'雪窟毒蛛',type:'ice',sprite:{sheet:'monsters',row:5},hp:118,atk:16,spirit:36,potionChance:.22},
+    {kind:'elite',name:'冰翼石像鬼',type:'ice',sprite:{sheet:'monsters',row:9},hp:210,atk:19,spirit:90,potionChance:1,atkBonus:2}
+  ],
+  [
+    {kind:'mob',name:'丹火小魔',type:'furnace',sprite:{sheet:'monsters',row:4},hp:150,atk:20,spirit:46,potionChance:.24},
+    {kind:'elite',name:'爆丹药眼',type:'furnace',sprite:{sheet:'monsters',row:6},hp:265,atk:23,spirit:110,potionChance:1,atkBonus:2}
+  ],
+  [
+    {kind:'mob',name:'王城怨魂',type:'demon',sprite:{sheet:'monsters',row:1},hp:185,atk:24,spirit:58,potionChance:.26},
+    {kind:'elite',name:'蚀药祭司',type:'demon',sprite:{sheet:'monsters',row:3},hp:330,atk:28,spirit:140,potionChance:1,atkBonus:2}
+  ]
 ];
 
 const UPGRADES = [
@@ -92,6 +122,9 @@ const ACHIEVEMENTS = [
   {id:'first_guard',icon:'🛡️',name:'第一次守住',desc:'第一次防御认药成功。',target:1,metric:'defenseCorrect'},
   {id:'guard_15',icon:'🪨',name:'不动如山',desc:'累计15次防御成功。',target:15,metric:'defenseCorrect'},
   {id:'streak_5',icon:'🔥',name:'连续辨真',desc:'连续5次认药成功。',target:5,metric:'bestStreak'},
+  {id:'mob_first',icon:'👾',name:'药雾退散',desc:'击败第一只普通魔物。',target:1,metric:'mobs'},
+  {id:'elite_first',icon:'💀',name:'精英讨伐',desc:'击败一只精英魔物。',target:1,metric:'elites'},
+  {id:'phase_first',icon:'🔥',name:'逼出真身',desc:'第一次触发BOSS阶段变化。',target:1,metric:'phases'},
   {id:'skill_first',icon:'✨',name:'绝技初醒',desc:'第一次成功释放职业技能。',target:1,metric:'skills'},
   {id:'skill_12',icon:'💫',name:'技能纯熟',desc:'累计成功释放12次技能。',target:12,metric:'skills'},
   {id:'potion_first',icon:'🧪',name:'药囊救命',desc:'第一次使用救命汤药。',target:1,metric:'potions'},

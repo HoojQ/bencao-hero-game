@@ -10,7 +10,7 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 
 const DEFAULT_STATS = {
   attackCorrect:0, defenseCorrect:0, totalCorrect:0, wrong:0, streak:0, bestStreak:0,
-  skills:0, potions:0, upgrades:0, retries:0, endings:0,
+  skills:0, potions:0, upgrades:0, retries:0, endings:0, mobs:0, elites:0, phases:0,
   boss1:0,boss2:0,boss3:0,boss4:0,boss5:0
 };
 let save = loadSave();
@@ -76,45 +76,83 @@ function renderAchievements(){
 
 const HERBS = (window.HERB_IMAGES||[]).map(h=>Object.assign({},h,HERB_DETAILS[h.id]||{}));
 
-/* ---------- 音效与配音：全部程序合成/系统语音，无外部音频 ---------- */
+/* ---------- 开源音乐/音效 + WebAudio 兜底 ---------- */
+const MUSIC_FILES = {
+  title:'assets/audio/story.mp3',
+  story:'assets/audio/story.mp3',
+  dialogue:'assets/audio/dialogue.mp3',
+  mob:'assets/audio/mob.mp3',
+  battle:'assets/audio/mob.mp3',
+  elite:'assets/audio/elite.mp3',
+  miniboss:'assets/audio/elite.mp3',
+  boss:'assets/audio/boss.mp3',
+  'boss-final':'assets/audio/boss-final.mp3'
+};
+const SFX_FILES = {
+  hit:'assets/sfx/hit.mp3', crit:'assets/sfx/crit.mp3', skill:'assets/sfx/skill.mp3',
+  heal:'assets/sfx/heal.mp3', shield:'assets/sfx/shield.mp3', phase:'assets/sfx/phase.mp3',
+  victory:'assets/sfx/victory.mp3'
+};
+const Music = {
+  audio:null, mode:'', fadeTimer:null,
+  volumeFor(mode){return save.muted?0:({dialogue:.085,story:.115,title:.12,mob:.13,elite:.15,boss:.17,'boss-final':.19}[mode]||.12);},
+  start(mode){
+    if(!MUSIC_FILES[mode])mode='story';
+    if(this.mode===mode&&this.audio){if(this.audio.paused)this.audio.play().catch(()=>{});return;}
+    this.mode=mode;
+    const old=this.audio;
+    if(this.fadeTimer)clearInterval(this.fadeTimer);
+    if(old){
+      const from=old.volume;const to=0;const t0=performance.now();
+      this.fadeTimer=setInterval(()=>{
+        const p=Math.min(1,(performance.now()-t0)/420);
+        old.volume=from+(to-from)*p;
+        if(p>=1){clearInterval(this.fadeTimer);try{old.pause();old.currentTime=0;}catch(e){} if(old===this.audio)this.audio=null;}
+      },30);
+    }
+    const a=new Audio(MUSIC_FILES[mode]);a.loop=true;a.preload='auto';a.volume=0;this.audio=a;
+    a.play().then(()=>{
+      if(this.audio!==a)return;
+      const target=this.volumeFor(mode),t0=performance.now();
+      const fi=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/650);a.volume=target*p;if(p>=1)clearInterval(fi);},30);
+    }).catch(()=>{});
+  },
+  stop(){if(this.audio){try{this.audio.pause();this.audio.currentTime=0;}catch(e){}this.audio=null;}this.mode='';},
+  applyMute(){if(this.audio)this.audio.volume=this.volumeFor(this.mode);}
+};
 const AudioEngine = {
   ctx:null, step:0, timer:null, mode:'title',
   ensure(){
     if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume();return;}
     const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
-    this.ctx=new AC(); this.master=this.ctx.createGain(); this.master.gain.value=save.muted?0:.16; this.master.connect(this.ctx.destination);
+    this.ctx=new AC(); this.master=this.ctx.createGain(); this.master.gain.value=save.muted?0:.12; this.master.connect(this.ctx.destination);
   },
-  tone(freq,dur=.12,type='square',vol=.5,when=0){
+  tone(freq,dur=.12,type='square',vol=.35,when=0){
     if(!this.ctx||save.muted)return;
     const t=this.ctx.currentTime+when,o=this.ctx.createOscillator(),g=this.ctx.createGain();
     o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(vol,t);
     g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+dur+.02);
   },
+  fileSfx(name){
+    const file=SFX_FILES[name];if(!file||save.muted)return false;
+    try{const a=new Audio(file);a.volume=name==='crit'?.55:.42;a.play().catch(()=>{});return true;}catch(e){return false;}
+  },
   sfx(name){
     this.ensure();
-    if(name==='correct'){[523,659,784].forEach((f,i)=>this.tone(f,.12,'square',.45,i*.07));}
-    if(name==='wrong'){this.tone(180,.22,'sawtooth',.35);this.tone(120,.25,'sawtooth',.25,.08);}
-    if(name==='hit'){this.tone(90,.16,'sawtooth',.5);}
-    if(name==='heal'){[392,523,659,784].forEach((f,i)=>this.tone(f,.16,'sine',.35,i*.08));}
-    if(name==='skill'){[330,494,660,988].forEach((f,i)=>this.tone(f,.1,'square',.38,i*.055));}
-    if(name==='victory'){[523,659,784,1046,784,1046].forEach((f,i)=>this.tone(f,.18,'square',.4,i*.12));}
-    if(name==='defeat'){[330,262,208,156].forEach((f,i)=>this.tone(f,.28,'triangle',.4,i*.16));}
-    if(name==='select'){this.tone(660,.07,'square',.25);}
+    if(this.fileSfx(name))return;
+    if(name==='correct'){[523,659,784].forEach((f,i)=>this.tone(f,.12,'square',.32,i*.07));}
+    if(name==='wrong'){this.tone(180,.22,'sawtooth',.25);this.tone(120,.25,'sawtooth',.18,.08);}
+    if(name==='hit'){this.tone(90,.16,'sawtooth',.35);}
+    if(name==='heal'){[392,523,659,784].forEach((f,i)=>this.tone(f,.16,'sine',.25,i*.08));}
+    if(name==='skill'){[330,494,660,988].forEach((f,i)=>this.tone(f,.1,'square',.28,i*.055));}
+    if(name==='victory'){[523,659,784,1046,784,1046].forEach((f,i)=>this.tone(f,.18,'square',.28,i*.12));}
+    if(name==='defeat'){[330,262,208,156].forEach((f,i)=>this.tone(f,.28,'triangle',.28,i*.16));}
+    if(name==='select'){this.tone(660,.07,'square',.18);}
   },
-  startMusic(mode){
-    this.mode=mode; this.ensure(); if(this.timer)clearInterval(this.timer);
-    const bass=mode==='battle'?[110,110,147,98]:mode==='boss'?[82,82,110,73]:[131,147,165,147];
-    const lead=mode==='battle'?[440,523,659,523,587,659,784,659]:mode==='boss'?[330,392,466,392,311,392,466,587]:[523,587,659,784,659,587,523,440];
-    this.step=0;
-    this.timer=setInterval(()=>{
-      if(save.muted||!this.ctx)return;
-      const i=this.step++;
-      if(i%2===0)this.tone(bass[(i/2)%bass.length],.18,'triangle',.32);
-      if(i%1===0)this.tone(lead[i%lead.length],.09,'square',.12);
-    },230);
-  },
-  stopMusic(){if(this.timer)clearInterval(this.timer);this.timer=null;}
+  startMusic(mode){Music.start(mode);},
+  stopMusic(){Music.stop();}
 };
+document.addEventListener('pointerdown',()=>{try{AudioEngine.ensure();if(Music.mode&&(!Music.audio||Music.audio.paused))Music.start(Music.mode);}catch(e){}},{once:true});
 const Voice = {
   audio:null,
   speak(text){
@@ -219,6 +257,33 @@ function bossSVG(type){
     <path d="M22 20 Q28 29 18 34 M58 20 Q52 29 63 34" stroke="#4f9d57" stroke-width="4" fill="none"/></svg>`;
 }
 
+/* ---------- CC0 像素精灵 ---------- */
+const HERO_SPRITE = {
+  sword:{sheet:'characters',row:14}, herb:{sheet:'characters',row:4},
+  talisman:{sheet:'characters',row:16}, shield:{sheet:'characters',row:2}
+};
+const NAME_SPRITE = {
+  '林砚':HERO_SPRITE.sword,'苏芷':HERO_SPRITE.herb,'陆玄':HERO_SPRITE.talisman,'石磐':HERO_SPRITE.shield,
+  '蚀药瘴妖':{sheet:'monsters',row:6},'枯叶药傀':{sheet:'monsters',row:10},
+  '寒髓冰魈':{sheet:'monsters',row:9},'丹炉炎魔':{sheet:'monsters',row:12},
+  '蚀药之主':{sheet:'monsters',row:11}
+};
+function spriteHTML(sprite, cls=''){
+  if(!sprite)return '';
+  const meta=sprite.sheet==='characters'?{rows:18,cols:3}:{rows:56,cols:4};
+  const y=sprite.row/(meta.rows-1)*100;
+  const x2=100/(meta.cols-1);
+  return `<div class="pixel-sprite ${cls}" style="background-image:url('assets/sprites/${sprite.sheet}.png');background-size:${meta.cols*100}% ${meta.rows*100}%;background-position:0 ${y}%;--x2:${x2}%"></div>`;
+}
+function heroArt(key,cls=''){return spriteHTML(HERO_SPRITE[key]||HERO_SPRITE.sword,cls);}
+function enemyArt(enemy,cls=''){return spriteHTML(enemy?.sprite||{sheet:'monsters',row:7},cls);}
+function storyPortrait(who){
+  if(NAME_SPRITE[who])return spriteHTML(NAME_SPRITE[who],'story-pixel');
+  if(who==='药王')return spriteHTML({sheet:'characters',row:17},'story-pixel');
+  if(who==='勇者')return heroArt(save.hero,'story-pixel');
+  return '';
+}
+
 /* ---------- 通用渲染 ---------- */
 function show(id){$$('.screen').forEach(s=>s.classList.remove('active'));$('#'+id)?.classList.add('active');}
 function openModal(html){
@@ -235,7 +300,7 @@ function renderTitle(){
   <section class="screen active bg bg-title" id="titleScreen">
     <div class="bg-layer"></div>
     <button class="icon-btn" data-action="toggle-voice" title="配音开关">${save.voice?'🔊':'🔇'}</button>
-    <div class="title-heroes">${Object.keys(HEROES).map(k=>`<div class="sprite float" style="width:clamp(58px,9vw,104px);height:clamp(58px,9vw,104px)">${heroSVG(k)}</div>`).join('')}</div>
+    <div class="title-heroes">${Object.keys(HEROES).map(k=>`<div class="sprite float hero-sprite" style="width:clamp(58px,9vw,104px);height:clamp(58px,9vw,104px)">${heroArt(k)}</div>`).join('')}</div>
     <div class="title-wrap">
       <h1 class="game-logo">本草勇者传</h1>
       <div class="game-sub">药王的试炼 · 横版回合制RPG</div>
@@ -246,7 +311,7 @@ function renderTitle(){
         <button class="btn ghost" data-action="codex">本草图鉴（${Object.keys(save.codex).length}/${HERBS.length}）</button>
       </div>
     </div>
-    <div class="title-foot">建议横屏游玩 · 认对药名才能攻击/防御 · 配音由开源 Piper 语音模型生成</div>
+    <div class="title-foot">建议横屏游玩 · 小怪/精英/多阶段BOSS · 开源像素素材与音乐 · Piper剧情配音</div>
   </section>`;
 }
 
@@ -258,7 +323,7 @@ function renderHeroSelect(){
       <div class="hero-grid">
         ${Object.entries(HEROES).map(([k,h])=>`
           <button class="hero-card pixel-border ${save.hero===k?'selected':''}" data-action="pick-hero" data-hero="${k}">
-            <div class="sprite">${heroSVG(k)}</div>
+            <div class="sprite hero-sprite">${heroArt(k)}</div>
             <h3>${h.name}</h3><div class="role">${h.role}</div>
             <p>${h.bg}</p>
             <div class="skill-mini"><b>${h.skill.name}</b><br>${h.skill.desc}</div>
@@ -286,13 +351,12 @@ function renderStoryScene(){
   if(!story)return;
   const sc=story.scenes[story.index];if(!sc){finishStory();return;}
   if(sc.who==='勇者')sc=Object.assign({},sc,{who:currentHeroName()});
+  Music.start(sc.who&&sc.who!=='旁白'?'dialogue':'story');
   Voice.speak(`${sc.who?sc.who+'：':''}${sc.text}`);
   const bg=sc.bg||CHAPTERS[run?.stage||0]?.bg||'valley';
   const isLeft=sc.side!=='right';
   const speaker=sc.who||'旁白';
-  const portrait = ['林砚','苏芷','陆玄','石磐'].includes(sc.who)
-    ? heroSVG(Object.keys(HEROES).find(k=>HEROES[k].name===sc.who))
-    : (sc.who==='蚀药之主'?bossSVG('demon'):sc.who==='蚀药瘴妖'?bossSVG('miasma'):sc.who==='枯叶药傀'?bossSVG('puppet'):sc.who==='寒髓冰魈'?bossSVG('ice'):sc.who==='丹炉炎魔'?bossSVG('furnace'):'');
+  const portrait = storyPortrait(sc.who);
   $('#storyScreen').innerHTML=`
     <div class="bg bg-${bg}"></div>
     <div class="story-controls">
@@ -334,7 +398,7 @@ function finishStory(){
 /* ---------- 战斗 ---------- */
 function newRun(){
   const h=HEROES[save.hero];
-  run={stage:save.maxStage||0,maxHp:100,hp:100,atk:18,potions:3,energy:30,
+  run={stage:save.maxStage||0,maxHp:100,hp:100,atk:18,potions:3,energy:30,spirit:0,
     power:0,crit:.10,energyGain:1,guardBonus:0,empowered:false,upgrades:[]};
   return run;
 }
@@ -343,17 +407,46 @@ function startStage(i){
   run.stage=i;save.maxStage=i;persist();
   const ch=CHAPTERS[i];
   playScenes(ch.intro.map(s=>Object.assign({bg:ch.bg},s)),()=>{
-    playScenes(ch.before.map(s=>Object.assign({bg:ch.bg},s)),()=>startBattle(i));
+    playScenes(ch.before.map(s=>Object.assign({bg:ch.bg},s)),()=>startEncounter(i,'mob',0));
   });
 }
-function startBattle(i){
+function makeEnemy(i,kind='boss',seq=0){
+  const scaleHp=1+i*.08, scaleAtk=1+i*.04;
+  if(kind==='mob'||kind==='elite'){
+    const e=ENCOUNTERS[i][seq]||ENCOUNTERS[i][0];
+    const elite=kind==='elite';
+    return {
+      kind, seq, name:e.name, type:e.type, sprite:e.sprite, attackLine:elite?'精英怪释放出猛烈的瘴气攻击！':'魔物扑来，药气浑浊！',
+      hp:Math.round(e.hp*scaleHp*(elite?1.08:1)), atk:Math.round(e.atk*scaleAtk),
+      reward:{spirit:e.spirit,potionChance:e.potionChance,potion:elite?1:0,atkBonus:e.atkBonus||0}
+    };
+  }
   const b=BOSSES[i];
-  const hp=Math.round(b.hp*(1+i*.08));
-  battle={index:i,boss:b,enemyMax:hp,enemyHp:hp,enemyAtk:Math.round(b.atk*(1+i*.04)),
-    phase:'player',question:null,busy:false,shield:0,guardTurns:0,vulnTurns:0,pendingSkill:null,log:'辨出药材名称，发动攻击！'};
-  AudioEngine.startMusic(i===4?'boss':'battle');
+  return {
+    kind:'boss', seq:-1, boss:b, name:b.name, type:b.type, sprite:b.sprite, attackLine:b.attackLine,
+    hp:Math.round(b.hp*scaleHp), atk:Math.round(b.atk*scaleAtk), phases:b.phases||[], revive:b.revive||null,
+    reward:{spirit:200+i*50,potion:1}
+  };
+}
+function startEncounter(i,kind='mob',seq=0){
+  if(i>=CHAPTERS.length){playEnding();return;}
+  const enemy=makeEnemy(i,kind,seq);
+  battle={index:i,kind,seq,boss:kind==='boss'?BOSSES[i]:null,enemy,
+    enemyMax:enemy.hp,enemyHp:enemy.hp,baseAtk:enemy.atk,enemyAtk:enemy.atk,
+    phaseIndex:0,revived:false,phaseBannerUntil:0,
+    phase:'player',question:null,busy:false,shield:0,guardTurns:0,vulnTurns:0,pendingSkill:null,
+    log:kind==='boss'?'BOSS战：辨出药名，发动攻击！':kind==='elite'?'精英战：稳住辨药节奏！':'遭遇魔物！辨出药名发动攻击！'};
+  AudioEngine.startMusic(kind==='boss'?'boss':kind==='elite'?'elite':'mob');
   renderBattleShell();
+  showEncounterBanner(kind==='boss'?'⚠ BOSS 战':kind==='elite'?'◆ 精英魔物':'普通魔物',enemy.name);
   nextPlayerQuestion();
+}
+function startBattle(i){startEncounter(i,'boss',-1);}
+function showEncounterBanner(kicker,name){
+  const stage=$('#battleStage');if(!stage)return;
+  const el=document.createElement('div');el.className=`encounter-banner ${battle.kind}`;
+  el.innerHTML=`<small>${kicker}</small><b>${name}</b>`;
+  stage.appendChild(el);setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),500);},1150);
 }
 function renderBattleShell(){
   const h=HEROES[save.hero];
@@ -369,17 +462,21 @@ function renderBattleShell(){
           <div class="shieldbar"><i id="shieldBar"></i></div>
         </div>
         <div class="stage-label" id="stageLabel"></div>
-        <div class="hud-card right">
+        <div class="hud-card right enemy-hud ${battle.kind}">
           <div class="hud-name"><b id="enemyName"></b><span id="enemyHpText"></span></div>
           <div class="hpbar"><i id="enemyHpBar"></i></div>
+          <div class="phase-pips" id="phasePips"></div>
         </div>
       </div>
       <div class="battle-stage" id="battleStage">
         <div class="bg bg-${CHAPTERS[battle.index].bg}"></div>
         <div class="buff-row" id="buffRow"></div>
         <div class="intent" id="intentText"></div>
-        <div class="fighter hero" id="heroFighter">${heroSVG(save.hero)}</div>
-        <div class="fighter enemy" id="enemyFighter">${bossSVG(battle.boss.type)}</div>
+        <div class="fighter hero hero-sprite" id="heroFighter">${heroArt(save.hero)}</div>
+        <div class="enemy-aura ${battle.kind} type-${battle.enemy.type}" id="enemyAura"></div>
+        <div class="fighter enemy enemy-sprite ${battle.kind} type-${battle.enemy.type}" id="enemyFighter">${enemyArt(battle.enemy)}</div>
+        <div class="fx-layer" id="fxLayer"></div>
+        <div class="phase-banner" id="phaseBanner"></div>
         <div class="battle-log" id="battleLog"></div>
       </div>
       <div class="quiz-panel">
@@ -405,11 +502,19 @@ function updateHUD(){
   $('#hpBar').style.width=`${clamp(run.hp/run.maxHp*100,0,100)}%`;
   $('#energyBar').style.width=`${clamp(run.energy,0,100)}%`;
   $('#shieldBar').style.width=`${clamp(battle.shield/80*100,0,100)}%`;
-  $('#enemyName').textContent=`${battle.boss.icon||'👹'} ${battle.boss.name}`;
+  const kindLabel=battle.kind==='boss'?'BOSS':battle.kind==='elite'?'精英':'小怪';
+  $('#enemyName').innerHTML=`<span class="enemy-kind-tag ${battle.kind}">${kindLabel}</span>${battle.enemy.name}`;
   $('#enemyHpText').textContent=`${Math.max(0,Math.round(battle.enemyHp))}/${battle.enemyMax}`;
   $('#enemyHpBar').style.width=`${clamp(battle.enemyHp/battle.enemyMax*100,0,100)}%`;
-  $('#stageLabel').innerHTML=`${battle.boss.place}<br>威胁 ${'★'.repeat(battle.index+1)}`;
-  $('#intentText').textContent=battle.phase==='enemy'?`敌方回合：${battle.boss.attackLine}`:'你的回合：认药成功即可攻击';
+  const place=CHAPTERS[battle.index]?.title||'';
+  $('#stageLabel').innerHTML=`${place}<br>威胁 ${'★'.repeat(battle.index+1)}${run.spirit?`<br>灵力 ${run.spirit}`:''}`;
+  const pips=$('#phasePips');
+  if(pips){
+    const total=(battle.enemy.phases?.length||0)+(battle.enemy.revive?1:0);
+    const done=battle.phaseIndex+(battle.revived?1:0);
+    pips.innerHTML=total?Array.from({length:total},(_,i)=>`<i class="${i<done?'on':''}"></i>`).join(''):'';
+  }
+  $('#intentText').textContent=battle.phase==='enemy'?`敌方回合：${battle.enemy.attackLine}`:'你的回合：认药成功即可攻击';
   const buffs=[];
   if(battle.shield>0)buffs.push(`药盾 ${Math.round(battle.shield)}`);
   if(battle.guardTurns>0)buffs.push(`减伤 ${battle.guardTurns}回合`);
@@ -464,6 +569,52 @@ function floatText(selector,text,kind=''){
   stage.appendChild(el);setTimeout(()=>el.remove(),1000);
 }
 function animate(selector,cls){const el=$(selector);if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);}
+function fxAt(selector,type){
+  const stage=$('#battleStage'),target=$(selector);if(!stage||!target)return;
+  const layer=$('#fxLayer')||stage;
+  const sr=stage.getBoundingClientRect(),r=target.getBoundingClientRect();
+  const x=r.left-sr.left+r.width/2,y=r.top-sr.top+r.height*.42;
+  const el=document.createElement('div');el.className=`battle-fx fx-${type}`;el.style.left=`${x}px`;el.style.top=`${y}px`;
+  if(type==='crit'||type==='skill'){
+    for(let i=0;i<14;i++){const p=document.createElement('i');const a=Math.random()*Math.PI*2,d=34+Math.random()*58;
+      p.style.setProperty('--dx',`${Math.cos(a)*d}px`);p.style.setProperty('--dy',`${Math.sin(a)*d}px`);el.appendChild(p);}
+  }
+  layer.appendChild(el);setTimeout(()=>el.remove(),950);
+  if(type==='crit'){stage.classList.remove('screen-crit');void stage.offsetWidth;stage.classList.add('screen-crit');setTimeout(()=>stage.classList.remove('screen-crit'),520);}
+}
+function showPhaseBanner(title,line,final=false){
+  const el=$('#phaseBanner');if(!el)return;
+  el.className=`phase-banner show ${final?'final':''}`;
+  el.innerHTML=`<small>${final?'FINAL PHASE':'BOSS PHASE'}</small><b>${title}</b><span>${line||''}</span>`;
+  setTimeout(()=>{el.classList.remove('show');},1900);
+}
+function triggerBossPhases(){
+  if(!battle||battle.kind!=='boss'||!battle.enemy.phases)return false;
+  const ratio=battle.enemyHp/battle.enemyMax;
+  const ph=battle.enemy.phases[battle.phaseIndex];
+  if(ph&&ratio<=ph.at){
+    battle.phaseIndex++;
+    battle.enemyAtk=Math.round(battle.baseAtk*(ph.atkMult||1));
+    battle.enemy.attackLine=ph.line||battle.enemy.attackLine;
+    save.stats.phases++;checkAchievements();
+    AudioEngine.sfx('phase');Music.start(battle.phaseIndex>=battle.enemy.phases.length?'boss-final':'boss');
+    showPhaseBanner(ph.name,ph.line,battle.phaseIndex>=battle.enemy.phases.length);
+    fxAt('#enemyFighter','phase');animate('#enemyFighter','phase-boost');
+    setLog(`BOSS进入「${ph.name}」！攻击提升。`);updateHUD();
+    return true;
+  }
+  return false;
+}
+function reviveBossIfNeeded(){
+  if(!battle||battle.kind!=='boss'||battle.revived||!battle.enemy.revive||battle.enemyHp>0)return false;
+  const rv=battle.enemy.revive;battle.revived=true;
+  battle.enemyMax=Math.round(battle.enemyMax*rv.hp);battle.enemyHp=battle.enemyMax;
+  battle.baseAtk=Math.round(battle.baseAtk*(rv.atkMult||1));battle.enemyAtk=battle.baseAtk;
+  battle.enemy.name=rv.name;battle.enemy.type=rv.type;battle.enemy.sprite=rv.sprite;battle.enemy.attackLine=rv.line;
+  AudioEngine.sfx('phase');Music.start('boss-final');
+  renderBattleShell();showPhaseBanner('第二生命',rv.line,true);fxAt('#enemyFighter','phase');
+  setLog(rv.line);updateHUD();return true;
+}
 function recordAnswer(correct,phase){
   const st=save.stats;
   if(correct){
@@ -485,36 +636,42 @@ function answer(i){
     if(correct){
       run.energy=clamp(run.energy+26*run.energyGain,0,100);
       let dmg=Math.round(run.atk*(1+run.power*.2));
-      let label='';
+      let label='',effect='slash',isCrit=false;
       const skill=battle.pendingSkill;
       if(skill){
         AudioEngine.sfx('skill');
-        if(save.hero==='sword'){dmg=Math.round(dmg*2.3);run.empowered=true;label=HEROES.sword.skill.name;}
-        if(save.hero==='talisman'){dmg=Math.round(dmg*1.8);battle.vulnTurns=2;label=HEROES.talisman.skill.name;}
+        if(save.hero==='sword'){dmg=Math.round(dmg*2.3);run.empowered=true;label=HEROES.sword.skill.name;effect='skill-sword';}
+        if(save.hero==='talisman'){dmg=Math.round(dmg*1.8);battle.vulnTurns=2;label=HEROES.talisman.skill.name;effect='skill-thunder';}
         if(save.hero==='herb'){
           dmg=0;const heal=Math.round(run.maxHp*.22+18);run.hp=clamp(run.hp+heal,0,run.maxHp);battle.shield+=18;
-          floatText('#heroFighter',`+${heal}`,'heal');AudioEngine.sfx('heal');label=HEROES.herb.skill.name;
+          floatText('#heroFighter',`+${heal}`,'heal');AudioEngine.sfx('heal');fxAt('#heroFighter','heal');label=HEROES.herb.skill.name;
         }
         if(save.hero==='shield'){
-          dmg=0;battle.shield+=34;battle.guardTurns=2;floatText('#heroFighter','药盾+34','block');label=HEROES.shield.skill.name;
+          dmg=0;battle.shield+=34;battle.guardTurns=2;floatText('#heroFighter','药盾+34','block');fxAt('#heroFighter','shield');label=HEROES.shield.skill.name;
         }
         run.energy=Math.max(0,run.energy-HEROES[save.hero].skill.cost);
         save.stats.skills++;checkAchievements();
       }else{
-        let crit=Math.random()<run.crit;
-        if(run.empowered){crit=true;run.empowered=false;}
-        if(crit){dmg=Math.round(dmg*1.75);floatText('#enemyFighter','暴击 '+dmg);}else floatText('#enemyFighter','-'+dmg);
+        isCrit=Math.random()<run.crit;
+        if(run.empowered){isCrit=true;run.empowered=false;}
+        if(isCrit){dmg=Math.round(dmg*1.75);floatText('#enemyFighter',`暴击 ${dmg}`,'crit');}else floatText('#enemyFighter','-'+dmg);
       }
       if(battle.vulnTurns>0 && dmg>0)dmg=Math.round(dmg*1.25);
       if(dmg>0){
         battle.enemyHp=Math.max(0,battle.enemyHp-dmg);
         animate('#enemyFighter','hit');animate('#heroFighter','attack-right');
+        fxAt('#enemyFighter',isCrit?'crit':effect);
+        AudioEngine.sfx(isCrit?'crit':skill?'skill':'hit');
       }
       if(label)setLog(dmg>0?`${label}命中！造成 ${dmg} 点伤害。`:`${label}生效！`);
       else setLog(`认药正确！攻击造成 ${dmg} 点伤害。`);
       if(battle.vulnTurns>0)battle.vulnTurns--;
       updateHUD();
-      if(battle.enemyHp<=0){setTimeout(victory,850);return;}
+      if(battle.enemyHp<=0){
+        if(reviveBossIfNeeded()){setTimeout(nextEnemyQuestion,1250);return;}
+        setTimeout(victory,850);return;
+      }
+      triggerBossPhases();
       setTimeout(nextEnemyQuestion,1050);
     }else{
       setLog('认药失败，本次攻击落空！');floatText('#heroFighter','未命中');
@@ -528,8 +685,9 @@ function answer(i){
       reduce=clamp(reduce,0,.94);
       let dmg=Math.max(1,Math.round(raw*(1-reduce)));
       let absorbed=Math.min(battle.shield,dmg);battle.shield-=absorbed;dmg-=absorbed;
-      battle.hp=run.hp=clamp(run.hp-dmg,0,run.maxHp);
-      animate('#heroFighter','hit');AudioEngine.sfx('hit');
+      run.hp=clamp(run.hp-dmg,0,run.maxHp);
+      animate('#heroFighter','hit');AudioEngine.sfx(absorbed>0?'shield':'hit');
+      fxAt('#heroFighter',absorbed>0?'shield':'block');
       floatText('#heroFighter',absorbed>0?`盾挡${absorbed} -${dmg}`:`-${dmg}`,'block');
       setLog(`防御成功！伤害大幅降低${absorbed?`，药盾抵挡 ${absorbed}`:''}。`);
       run.energy=clamp(run.energy+20*run.energyGain,0,100);
@@ -537,7 +695,7 @@ function answer(i){
     }else{
       let absorbed=Math.min(battle.shield,raw);battle.shield-=absorbed;raw-=absorbed;
       run.hp=clamp(run.hp-raw,0,run.maxHp);
-      animate('#heroFighter','hit');AudioEngine.sfx('hit');floatText('#heroFighter',`-${raw}`);
+      animate('#heroFighter','hit');AudioEngine.sfx('crit');fxAt('#heroFighter','crit');floatText('#heroFighter',`-${raw}`);
       setLog(`防御失败！受到 ${raw} 点伤害。`);
     }
     updateHUD();
@@ -557,14 +715,50 @@ function usePotion(){
   if(!battle||battle.phase!=='player'||battle.busy||run.potions<=0)return;
   run.potions--;const heal=Math.round(run.maxHp*.45);run.hp=clamp(run.hp+heal,0,run.maxHp);
   save.stats.potions++;checkAchievements();
-  AudioEngine.sfx('heal');floatText('#heroFighter',`+${heal}`,'heal');setLog('喝下汤药，恢复生命。敌方回合开始！');updateHUD();
+  AudioEngine.sfx('heal');floatText('#heroFighter',`+${heal}`,'heal');fxAt('#heroFighter','heal');setLog('喝下汤药，恢复生命。敌方回合开始！');updateHUD();
   battle.busy=true;setTimeout(nextEnemyQuestion,850);
+}
+function grantEncounterReward(enemy){
+  const r=enemy.reward||{};
+  const got={spirit:r.spirit||0,potions:r.potion||0,atk:r.atkBonus||0,randomPotion:false};
+  run.spirit+=got.spirit;
+  if(r.potionChance&&Math.random()<r.potionChance){got.potions++;got.randomPotion=true;}
+  run.potions+=got.potions;
+  if(got.atk)run.atk+=got.atk;
+  return got;
+}
+function showMobReward(got){
+  const elite=battle.kind==='elite';
+  openModal(`<div class="upgrade-kicker" style="text-align:center;color:${elite?'#8b3fb0':'#347a42'};font-weight:900">${elite?'精英魔物已净化':'魔物已净化'}</div>
+    <h2>${elite?'精英奖励':'战斗奖励'}</h2>
+    <div class="reward-grid">
+      <div><b>本草灵力</b><span>+${got.spirit}</span></div>
+      <div><b>救命汤药</b><span>+${got.potions}</span></div>
+      ${got.atk?`<div><b>攻击成长</b><span>+${got.atk}</span></div>`:''}
+    </div>
+    <p style="text-align:center">${elite?'精英掉落已收入药囊，前方就是本章BOSS。':'短暂休整后继续深入，精英魔物与BOSS就在前方。'}</p>
+    <div class="center-actions"><button class="btn gold" data-action="next-encounter">继续前进</button></div>`);
+}
+function advanceAfterReward(){
+  if(!battle)return;
+  const i=battle.index,kind=battle.kind;
+  closeModal();battle=null;
+  if(kind==='mob')startEncounter(i,'elite',1);
+  else startEncounter(i,'boss',-1);
 }
 function victory(){
   if(!battle)return;
-  AudioEngine.sfx('victory');AudioEngine.stopMusic();
+  AudioEngine.sfx('victory');Music.stop();
   animate('#enemyFighter','dead');
-  const i=battle.index;
+  const i=battle.index,kind=battle.kind;
+  if(kind==='mob')save.stats.mobs++;
+  if(kind==='elite')save.stats.elites++;
+  checkAchievements();persist();
+  if(kind!=='boss'){
+    const got=grantEncounterReward(battle.enemy);
+    setTimeout(()=>showMobReward(got),750);
+    return;
+  }
   save.maxStage=Math.max(save.maxStage,i+1);if(i===4)save.completed=true;
   save.stats[`boss${i+1}`]=1;checkAchievements();persist();
   setTimeout(()=>{
@@ -575,9 +769,9 @@ function victory(){
 }
 function defeat(){
   if(!battle)return;
-  AudioEngine.sfx('defeat');AudioEngine.stopMusic();animate('#heroFighter','dead');
+  AudioEngine.sfx('defeat');Music.stop();animate('#heroFighter','dead');
   setTimeout(()=>{
-    openModal(`<h2>勇者倒下了</h2><p>辨错的药性化作瘴气，但药王的试炼不会因此结束。重新稳住呼吸，再辨一次。</p>
+    openModal(`<h2>勇者倒下了</h2><p>辨错的药名让瘴气有机可乘，但药王的试炼不会因此结束。重新稳住呼吸，再辨一次。</p>
       <div class="center-actions">
         <button class="btn gold" data-action="retry">重新挑战</button>
         <button class="btn ghost" data-action="title">返回标题</button>
@@ -585,8 +779,10 @@ function defeat(){
   },900);
 }
 function retryBattle(){
-  closeModal();run.hp=run.maxHp;run.energy=Math.max(run.energy,35);battle=null;
-  save.stats.retries++;checkAchievements();persist();startBattle(run.stage);
+  if(!battle)return;
+  const {index,kind,seq}=battle;
+  closeModal();run.hp=run.maxHp;run.energy=Math.max(run.energy,35);
+  save.stats.retries++;checkAchievements();persist();startEncounter(index,kind,seq);
 }
 function showUpgrade(){
   const choices=shuffle(UPGRADES).slice(0,3);
@@ -645,7 +841,7 @@ app.addEventListener('click',e=>{
   if(action!=='story-next')AudioEngine.ensure();
   switch(action){
     case 'toggle-voice': save.voice=!save.voice;persist();if(!save.voice)Voice.stop();renderCurrentToggle();break;
-    case 'toggle-sound': save.muted=!save.muted;persist();if(AudioEngine.master)AudioEngine.master.gain.value=save.muted?0:.16;break;
+    case 'toggle-sound': save.muted=!save.muted;persist();Music.applyMute();if(AudioEngine.master)AudioEngine.master.gain.value=save.muted?0:.12;break;
     case 'new-game': save.hero=null;renderHeroSelect();break;
     case 'pick-hero': save.hero=el.dataset.hero;persist();AudioEngine.sfx('select');renderHeroSelect();break;
     case 'confirm-hero':
@@ -667,9 +863,10 @@ app.addEventListener('click',e=>{
     case 'skill': useSkill();break;
     case 'potion': usePotion();break;
     case 'retry': retryBattle();break;
+    case 'next-encounter': advanceAfterReward();break;
     case 'upgrade': chooseUpgrade(el.dataset.id);break;
     case 'retreat':
-      openModal(`<h2>撤回标题？</h2><p>当前BOSS战进度不会保留，但已解锁图鉴和章节进度会保存。</p>
+      openModal(`<h2>撤回标题？</h2><p>当前战斗进度不会保留，但已解锁图鉴、成就和章节进度会保存。</p>
         <div class="center-actions"><button class="btn ghost" data-action="close-modal">继续战斗</button><button class="btn red" data-action="confirm-retreat">返回标题</button></div>`);
       break;
     case 'confirm-retreat': closeModal();battle=null;renderTitle();break;
