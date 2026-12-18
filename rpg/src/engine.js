@@ -120,7 +120,8 @@ const Voice = {
   speak(text){
     if(!save.voice)return;
     this.stop();
-    const file=window.VOICE_MANIFEST?.[text];
+    const plainText=text.replace(/^[^：:]{1,10}：/,'');
+    const file=window.VOICE_MANIFEST?.[text]||window.VOICE_MANIFEST?.[plainText];
     if(file){
       try{
         this.audio=new Audio(file);
